@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using ClaudeTooling.Hub.LocalApi.Contract;
 
 namespace RiderTerminalSymbolLinker.DevelopmentTools.Riders;
@@ -18,18 +19,16 @@ sealed class HubsLocalApi(string announcementFolder)
    public static HubsLocalApi OfThePublishedHub =>
       new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClaudeTooling"));
 
-   public string AnnouncementFile => Path.Combine(announcementFolder, WhatTheAnnouncementSays.FileName);
+   string AnnouncementFile => Path.Combine(announcementFolder, "local-api.json");
 
-   /// <summary>What the hub's announcement says, or null while it has none: read as the contract says, sharing delete access with the hub's move.</summary>
-   public WhatTheAnnouncementSays? Announcement() => WhatTheAnnouncementSays.ReadFrom(AnnouncementFile);
-
-   /// <summary>The process of the hub the announcement names, if it runs.</summary>
-   public int? RunningProcessId() => Announcement() is {} announcement && IsRunning(announcement.ProcessId) ? announcement.ProcessId : null;
+   sealed record Announcement([property: JsonPropertyName("port")] int Port,
+                              [property: JsonPropertyName("token")] string Token,
+                              [property: JsonPropertyName("processId")] int ProcessId);
 
    /// <summary>A client of the hub's local API, with its token, or null when no hub runs.</summary>
-   public HttpClient? Client()
+   HttpClient? Client()
    {
-      if(Announcement() is not {} announcement || !IsRunning(announcement.ProcessId)) return null;
+      if(FileTheHubWritesWhole.Read<Announcement>(AnnouncementFile) is not {} announcement || !IsRunning(announcement.ProcessId)) return null;
       var client = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{announcement.Port}"), Timeout = TimeSpan.FromSeconds(30) };
       client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", announcement.Token);
       return client;
@@ -61,23 +60,6 @@ sealed class HubsLocalApi(string announcementFolder)
    {
       using var client = Client() ?? throw new InvalidOperationException($"No hub runs: none announces itself in {AnnouncementFile}.");
       return JsonNode.Parse(client.GetStringAsync("/ide-restart").Result)!["restart"];
-   }
-
-   /// <summary>Ends every session host the hub lists, as closing its session's tab does, and returns how many it ended.</summary>
-   public int EndTheSessionHosts()
-   {
-      using var client = Client();
-      if(client is null) return 0;
-      var hosts = JsonNode.Parse(client.GetStringAsync("/session-hosts").Result)!["sessionHosts"]!.AsArray();
-      foreach(var host in hosts)
-      {
-         var id = host!["id"]!.GetValue<string>();
-         using var answer = client.PostAsync($"/session-hosts/{id}/end", content: null).Result;
-         if(answer.StatusCode is HttpStatusCode.NoContent or HttpStatusCode.NotFound) continue;
-         throw new InvalidOperationException($"The hub answered ending the session host {id} with {(int)answer.StatusCode}: {answer.Content.ReadAsStringAsync().Result}");
-      }
-
-      return hosts.Count;
    }
 
    static bool IsRunning(int processId) => Process.GetProcesses().Any(it => it.Id == processId);

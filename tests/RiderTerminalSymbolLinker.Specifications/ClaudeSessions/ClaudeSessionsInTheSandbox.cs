@@ -1,20 +1,14 @@
 using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Text.Json.Nodes;
-using RiderTerminalSymbolLinker.DevelopmentTools.Plugin;
 using RiderTerminalSymbolLinker.DevelopmentTools.Riders;
 
 namespace RiderTerminalSymbolLinker.Specifications.ClaudeSessions;
 
 /// <summary>
 ///   Claude Sessions in the sandbox Rider, as the specifications see and drive it: the local API through which other
-///   tools see the IDE's windows and restart it, the IDE's restarts, and the sandbox's own Cloyd, which Claude Sessions
-///   has show each project's window as the project opens.
+///   tools open files, see the IDE's windows and restart it. Each story starts with the fixture solution open.
 /// </summary>
-/// <remarks>
-///   Every story starts with the fixture solution open, and the sandbox's Cloyd showing its window, as
-///   <see cref="SandboxRider.Start"/> leaves them.
-/// </remarks>
 public sealed class ClaudeSessionsInTheSandbox
 {
    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
@@ -50,40 +44,12 @@ public sealed class ClaudeSessionsInTheSandbox
       }
    }
 
-   /// <summary>The process the sandbox's Cloyd application runs as: null when none runs.</summary>
-   public int? CloydsApplication => _sandbox.ItsCloyd.TheApplication()?.Id;
-
-   /// <summary>The windows the sandbox's Cloyd application shows, each with its project's folder and its title: none when none runs.</summary>
-   public IReadOnlyList<JsonNode> CloydsWindows => [.. (_sandbox.ItsCloyd.Windows() ?? []).OfType<JsonNode>()];
-
-   /// <summary>What the sandbox's Cloyd says in its log, <c>cloyd.log</c> in its folder, of why each window opened: empty while it has said nothing.</summary>
-   public string WhatCloydsLogSays => _sandbox.ItsCloyd.WhatItsLogSays();
-
-   /// <summary>The folders of the projects whose windows the sandbox's Cloyd shows, in order: none when no application runs.</summary>
-   public IReadOnlyList<string> ProjectsCloydShows => [.. _sandbox.ItsCloyd.ProjectsItShows().Order(StringComparer.OrdinalIgnoreCase)];
-
-   /// <summary>
-   ///   Ends the sandbox's Cloyd application, as closing its last window does, then has Claude Sessions start in the
-   ///   sandbox Rider again, as for an update of the plugin: it runs its startup again for the project open, as when the
-   ///   project opens. Returns once Cloyd shows the project's window.
-   /// </summary>
-   public void StartClaudeSessionsAgainWithNoCloydRunning()
-   {
-      _sandbox.ItsCloyd.StopTheApplication();
-      _sandbox.ReloadThePlugin(OurPlugin.ClaudeSessions);
-      _sandbox.WaitUntilItsCloydShows(ProjectFolder);
-   }
-
-   /// <summary>
-   ///   Ends the sandbox's Cloyd application, as closing its last window does, then performs Tools &gt; Show the Project in
-   ///   Cloyd in the sandbox Rider, as the user would. Returns once Cloyd shows the project's window.
-   /// </summary>
-   public void ShowTheProjectInCloydFromTheIdeWithNoCloydRunning()
-   {
-      _sandbox.ItsCloyd.StopTheApplication();
+   /// <summary>Performs Tools &gt; Show the Project in Cloyd, as the user would in the open project.</summary>
+   public void AskToShowTheProjectInCloyd() =>
       _sandbox.ClaudeSessionsObservation.Perform(ClaudeSessionsObservationChannel.ShowTheProjectInCloyd);
-      _sandbox.WaitUntilItsCloydShows(ProjectFolder);
-   }
+
+   /// <summary>Captures subsequent invocations, including a project reopening while Rider restarts.</summary>
+   public RecordedCloydCommands RecordCloydCommands() => new(_sandbox.CloydCommand.RecordedArgumentsFolder);
 
    /// <summary>
    ///   The file in which the sandbox Rider's Claude Sessions announces its local API to other tools on the machine:
@@ -118,13 +84,11 @@ public sealed class ClaudeSessionsInTheSandbox
 
    /// <summary>
    ///   Follows the sandbox Rider through a restart it makes itself, as <c>POST /restart</c> has it do, from the process
-   ///   <paramref name="before"/> it ran as, and returns once it runs again with the fixture solution open, and Cloyd shows
-   ///   its window.
+   ///   <paramref name="before"/> it ran as, and returns once it runs again with the fixture solution open.
    /// </summary>
    public void FollowTheIdesRestart(int before)
    {
       _sandbox.FollowItsRestart(before, _sandbox.FixtureSolution);
-      _sandbox.WaitUntilItsCloydShows(ProjectFolder);
    }
 
    /// <summary>
@@ -138,28 +102,6 @@ public sealed class ClaudeSessionsInTheSandbox
       if(asked.Status != 202) throw new InvalidOperationException($"The IDE refused to restart: {asked.Status} {asked.Body}");
       FollowTheIdesRestart(before);
    }
-
-   /// <summary>
-   ///   Has the sandbox's hub restart the sandbox Rider, as Magnus asks it himself, so with no prompt of his, its restarter
-   ///   running <paramref name="beforeItStartsAgain"/>, unless null, before it starts it again, as a deploy has it; and
-   ///   returns once the IDE runs again and the hub has an outcome: see <see cref="SandboxRider.AskItsHubToRestartTheIde"/>.
-   /// </summary>
-   public IdeRestartByTheHub HaveTheHubRestartTheIde(string why, IReadOnlyList<string>? beforeItStartsAgain = null)
-   {
-      var before = SandboxProcessId;
-      _sandbox.AskItsHubToRestartTheIde(why, askedBy: "Claude Sessions' specifications", beforeItStartsAgain);
-      FollowTheIdesRestart(before);
-      WaitUntil(() => _sandbox.TheIdeRestartOfItsHub()?["stage"]?.GetValue<string>() == "done", "the hub to say how the restart went",
-                HowLongTheHubMayTakeToSayRiderIsBack);
-      var restart = _sandbox.TheIdeRestartOfItsHub()!;
-      return new IdeRestartByTheHub(restart["outcome"]!["kind"]!.GetValue<string>(),
-                                    restart["outcome"]!["headline"]!.GetValue<string>(),
-                                    [.. restart["progress"]!.AsArray().Select(it => it!["text"]!.GetValue<string>())],
-                                    File.Exists(_sandbox.IdeRestartsLog) ? File.ReadAllText(_sandbox.IdeRestartsLog) : "");
-   }
-
-   /// <summary>How long the hub may take, once the sandbox Rider runs again, to find it back: its projects open and Royder done indexing them.</summary>
-   static readonly TimeSpan HowLongTheHubMayTakeToSayRiderIsBack = TimeSpan.FromMinutes(3);
 
    /// <summary>The folders of the projects whose windows the sandbox Rider shows, as Claude Sessions' <c>GET /windows</c> tells of them, in order.</summary>
    public IReadOnlyList<string> ProjectWindows =>
@@ -184,15 +126,13 @@ public sealed class ClaudeSessionsInTheSandbox
 
    /// <summary>
    ///   Closes the copies of the fixture solution <see cref="OpenAnotherCopyOfTheFixtureSolution"/> opened as
-   ///   <paramref name="names"/>: kills the sandbox Rider, ends the sandbox's Cloyd application, which shows their windows
-   ///   too, deletes them, so that Rider doesn't open them again, and starts it again with the fixture solution alone.
+   ///   <paramref name="names"/>: ends the sandbox Rider, deletes the copies, so that Rider doesn't open them again, and starts it again with the fixture solution alone.
    ///   Killed, not stopped: closed one window after the other, Rider showed its Rider Home window in place of the last,
    ///   and didn't exit (2026-11-19).
    /// </summary>
    public void CloseTheCopiesOfTheFixtureSolution(params string[] names)
    {
       _sandbox.Kill();
-      _sandbox.ItsCloyd.StopTheApplication();
       foreach(var name in names) _sandbox.DeleteTheCopyOfTheFixtureSolution(name);
       _sandbox.Start(_sandbox.FixtureSolution);
    }

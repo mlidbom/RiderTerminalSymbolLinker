@@ -2,8 +2,6 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using ClaudeTooling.Hub.LocalApi.Contract.Sandboxes;
-using RiderTerminalSymbolLinker.DevelopmentTools.Cloyd;
 using RiderTerminalSymbolLinker.DevelopmentTools.Plugin;
 using RiderTerminalSymbolLinker.DevelopmentTools.Screen;
 
@@ -23,7 +21,7 @@ namespace RiderTerminalSymbolLinker.DevelopmentTools.Riders;
 ///   The properties file also sets <c>idea.auto.reload.plugins</c>, so that a running sandbox reloads the plugin when
 ///   <see cref="Install"/> puts a new build in its plugins folder, without a restart.<br/>
 ///   Claude Sessions runs in any JetBrains IDE, and is verified in this Rider too: what it uses is the platform's,
-///   which every IDE has alike. It has a Cloyd of its own show the projects' sessions, <see cref="ItsCloyd"/>.
+///   which every IDE has alike.
 /// </remarks>
 public sealed class SandboxRider
 {
@@ -68,38 +66,16 @@ public sealed class SandboxRider
    /// </summary>
    readonly McpToolsBuilds _mcpTools;
 
-   /// <summary>The hub the sandbox's Cloyd follows, which serves the sandbox's <see cref="ClaudeCodeFolder"/>.</summary>
-   readonly SandboxHub _hub;
-
-   /// <summary>Where the parts of <see cref="_hub"/> are, as it said when this process last had it run: null until then.</summary>
-   SandboxHubStarted? _hubStarted;
-
-   /// <summary>How long the sandbox's Cloyd may take to show a project's window once the project has opened.</summary>
-   static readonly TimeSpan HowLongCloydMayTakeToShowAProject = TimeSpan.FromMinutes(1);
-
    public SandboxRider(RiderInstallation rider)
    {
       _rider = rider;
       _plugins = new GradleSandbox();
       _everyday = new EverydayRider(rider);
       _mcpTools = new McpToolsBuilds(Path.Combine(_root, "mcp-tools"));
-      _hub = new SandboxHub(Path.Combine(_root, "hub"));
-      ItsCloyd = new InstalledCloyd(Path.Combine(_root, "cloyd"));
+      CloydCommand = new StandInForCloyd(Path.Combine(_root, "stand-in-for-cloyd"));
    }
 
-   /// <summary>
-   ///   The sandbox's own Cloyd, which <c>CLOYD_FOLDER</c> names there: Claude Sessions in the sandbox Rider runs its
-   ///   <c>Cloyd.exe --project</c> as a project opens, and its application shows the projects' sessions, with the
-   ///   sandbox's hub, apart from Magnus's Cloyd. It outlives the sandbox Rider, as Magnus's outlives his IDEs, and stops
-   ///   with its hub (<see cref="StopAndEndItsSessions"/>).
-   /// </summary>
-   public InstalledCloyd ItsCloyd { get; }
-
-   /// <summary>
-   ///   Claude Code's folder in the sandbox, which its hub serves, and <c>CLAUDE_CONFIG_DIR</c> names there: where the
-   ///   stand-in for Claude Code records the sessions it runs, as Claude Code does in the user's.
-   /// </summary>
-   string ClaudeCodeFolder => ItsHub.ClaudeCodeFolder;
+   public StandInForCloyd CloydCommand { get; }
 
    /// <summary>
    ///   Where the sandbox's Claude Sessions announces its local API to other tools, and finds other IDEs' announcements:
@@ -116,7 +92,9 @@ public sealed class SandboxRider
    string ProcessFile => Path.Combine(_root, "running-process.txt");
    string PluginsFolder => Path.Combine(_root, "plugins");
    string McpPluginFolder => Path.Combine(PluginsFolder, GradleSandbox.McpPluginFolderName);
-   bool HasEveryPlugin => OurPlugin.All.All(it => Directory.Exists(Path.Combine(PluginsFolder, it.Name))) && Directory.Exists(McpPluginFolder) && ItsCloyd.IsInstalled;
+   bool RunsThisStandIn => RecordedCloydFolder == CloydCommand.Folder && CloydCommand.HasThisBuild;
+
+   bool HasEveryPlugin => OurPlugin.All.All(it => Directory.Exists(Path.Combine(PluginsFolder, it.Name))) && Directory.Exists(McpPluginFolder);
 
    public bool IsRunning => RunningProcess() is not null;
 
@@ -131,36 +109,19 @@ public sealed class SandboxRider
 
    /// <summary>
    ///   Builds this working tree's plugins with Gradle and puts them in the sandbox's plugins folder, with the
-   ///   <paramref name="mcp"/> build of the .NET Analysis&amp;Refactoring MCP, and in <see cref="ItsCloyd"/> the build of
-   ///   Cloyd that Magnus's IDEs run, <see cref="InstalledCloyd.Everyday"/>'s, which <c>~/.claude</c>'s
-   ///   <c>src/publish.ps1</c> installs: Cloyd moved there on 2026-11-23. A running sandbox is then made to reload those of our plugins that changed, and this
-   ///   returns once their new builds answer. Returns what it did.
+   ///   <paramref name="mcp"/> build of the .NET Analysis&amp;Refactoring MCP. A running sandbox reloads the
+   ///   plugins that changed. Returns once their new builds answer.
    /// </summary>
    /// <remarks>
    ///   The MCP comes in two parts. Its plugin is held open by a running Rider, which can't reload it, so a running
    ///   sandbox is stopped first when the plugin is to change, and started again afterwards. Its
    ///   <see cref="McpToolsBuilds"/> it swaps to at its next call.<br/>
    ///   A running sandbox is restarted too when the fixture solution changed since it copied it, so that it opens a
-   ///   fresh copy.<br/>
-   ///   A running sandbox's <see cref="SandboxHub"/> is made to run on the published hub's build, as a new one may have
-   ///   been published since.<br/>
-   ///   A new build of Cloyd ends the application that runs the old one, and Claude Sessions, reloaded, starts the new one
-   ///   as it shows the projects again: a reload runs its startup again.
+   ///   fresh copy.
    /// </remarks>
    public string Install(McpBuild mcp = McpBuild.Everyday)
    {
       _plugins.Fill();
-      if(!InstalledCloyd.Everyday.IsInstalled)
-         throw new InvalidOperationException($"No Cloyd is installed in {InstalledCloyd.Everyday.Bin}, for the sandbox to run too: ~/.claude's src/publish.ps1 installs it.");
-      var cloyd = InstalledCloyd.Everyday.Bin;
-      var cloydChanged = !ItsCloyd.Has(cloyd);
-      if(cloydChanged)
-      {
-         ItsCloyd.StopTheApplication();
-         ItsCloyd.Install(cloyd);
-      }
-
-      if(IsRunning) RunTheHub();
       var mcpPlugin = TheMcpPlugin(mcp);
       var whyItRestarts = IsRunning ? WhyTheRunningSandboxMustRestart(mcpPlugin) : null;
       if(whyItRestarts is not null) Stop();
@@ -181,19 +142,12 @@ public sealed class SandboxRider
       if(IsRunning)
       {
          var mcpTools = mcpToolsChanged ? $"Its MCP swapped to the {mcp} tools build {WaitUntilTheMcpServesItsNewestToolsBuild()}. " : "";
-         if(changed.Count == 0 && cloydChanged)
-         {
-            ReloadThePlugin(OurPlugin.ClaudeSessions);
-            WaitUntilItsCloydShowsTheProjects();
-            return mcpTools + "The sandbox has these builds of the plugins already. Put Cloyd's new build in, and had Claude Sessions show the projects in it again.";
-         }
-         if(changed.Count == 0) return mcpTools + "The sandbox has these builds of the plugins and of Cloyd already.";
+         if(changed.Count == 0) return mcpTools + "The sandbox has these builds of the plugins already.";
          if(!mirror.AddedOrRemovedAFile && !registrationsChanged)
          {
             ObservationOf(changed[0]).RefreshThePluginsFolder();
             var reloads = changed.Select(it => $"{it} in {ObservationOf(it).WaitUntilReloaded(startedBefore[it], TimeSpan.FromMinutes(1)).TotalSeconds:0.0}s").ToList();
-            if(changed.Contains(OurPlugin.ClaudeSessions)) WaitUntilItsCloydShowsTheProjects();
-            return mcpTools + $"Put the new builds in the running sandbox Rider, which reloaded {string.Join(" and ", reloads)}{(cloydChanged ? ", and Cloyd's new build" : "")}.";
+            return mcpTools + $"Put the new builds in the running sandbox Rider, which reloaded {string.Join(" and ", reloads)}.";
          }
 
          Stop();
@@ -210,7 +164,8 @@ public sealed class SandboxRider
 
    /// <summary>Why the running sandbox can't take this install without a restart, or null when it can.</summary>
    string? WhyTheRunningSandboxMustRestart(string mcpPlugin) =>
-      !FolderMirror.HoldTheSame(mcpPlugin, McpPluginFolder) ? "a running Rider can't reload the MCP's plugin"
+      !RunsThisStandIn ? "the running sandbox uses a different Cloyd command"
+    : !FolderMirror.HoldTheSame(mcpPlugin, McpPluginFolder) ? "a running Rider can't reload the MCP's plugin"
     : File.Exists(FixtureCopiedFromFile) && File.ReadAllText(FixtureCopiedFromFile) != TheFixtureSolutionsFingerprint() ? "the fixture solution changed, and a fresh copy of it opens when the sandbox starts"
     : null;
 
@@ -251,19 +206,17 @@ public sealed class SandboxRider
    /// <summary>
    ///   Starts the sandbox unless it's running, and places its windows. It opens <paramref name="solution"/>, or a fresh
    ///   copy of the fixture solution when it starts without one, and returns once the MCP server on
-   ///   <see cref="McpPort"/> answers with the solution loaded and indexed, and <see cref="ItsCloyd"/> shows its window. A
-   ///   fresh copy ends the sessions that ran in the one it replaces, which outlive the sandbox Rider in their session
-   ///   hosts, their shells in its folder.
+   ///   <see cref="McpPort"/> answers with the solution loaded and indexed.
    /// </summary>
    public void Start(string? solution = null)
    {
-      if(RunningProcess() is null)
+      if(IsRunning && !RunsThisStandIn) Stop();
+      if(!IsRunning)
       {
          if(!HasEveryPlugin) Install();
-         RunTheHub();
+         CloydCommand.InstallForStartup();
          if(solution is null)
          {
-            EndItsSessions();
             CopyTheFixtureSolution();
             solution = FixtureSolution;
          }
@@ -272,7 +225,7 @@ public sealed class SandboxRider
          WriteTheFoldersFile();
          WriteTheJvmOptionsFile();
          var process = Launch(solution);
-         Record(process);
+         Record(process, CloydCommand.Folder);
       } else if(solution is not null)
       {
          Launch(solution); // A second launch hands the solution to the running sandbox and exits.
@@ -284,20 +237,7 @@ public sealed class SandboxRider
       if(solution is null) return;
 
       WaitUntil(() => TheMcpServerHasIndexed(solution), HowLongStartingMayTake, $"the MCP server on port {McpPort} to answer with {solution} loaded and indexed");
-      WaitUntilItsCloydShows(Path.GetDirectoryName(solution)!);
       PlaceWindows(); // The solution's own window has replaced Rider Home by now.
-   }
-
-   /// <summary>
-   ///   Waits until <see cref="ItsCloyd"/> shows the window of the project in <paramref name="projectFolder"/>, as Claude
-   ///   Sessions has it do as the project opens, and places it with the sandbox's windows.
-   /// </summary>
-   public void WaitUntilItsCloydShows(string projectFolder)
-   {
-      WaitUntil(() => ItsCloyd.ProjectsItShows().Contains(Path.GetFullPath(projectFolder), StringComparer.OrdinalIgnoreCase),
-                HowLongCloydMayTakeToShowAProject,
-                $"the sandbox's Cloyd, in {ItsCloyd.Folder}, to show the window of {projectFolder}: Claude Sessions runs its Cloyd.exe --project as the project opens, and logs what came of it to the sandbox's idea.log");
-      PlaceWindows();
    }
 
    /// <summary>
@@ -306,12 +246,6 @@ public sealed class SandboxRider
    /// </summary>
    public void WaitUntilItsMcpDeclares(string qualifiedName) =>
       WaitUntil(() => TheMcpServerDeclares(qualifiedName), TimeSpan.FromSeconds(30), $"the MCP server on port {McpPort} to find a declaration of {qualifiedName}");
-
-   /// <summary>Waits until <see cref="ItsCloyd"/> shows the window of every project open in the sandbox Rider, and places them.</summary>
-   void WaitUntilItsCloydShowsTheProjects()
-   {
-      foreach(var project in ClaudeSessionsObservation.State()["projects"]!.AsArray()) WaitUntilItsCloydShows(project!["basePath"]!.GetValue<string>());
-   }
 
    /// <summary>
    ///   Has the running sandbox reload <paramref name="plugin"/> as it is, as it does a new build, and returns once the
@@ -326,73 +260,7 @@ public sealed class SandboxRider
       observation.WaitUntilReloaded(startedBefore, TimeSpan.FromMinutes(1));
    }
 
-   /// <summary>
-   ///   Has the <see cref="SandboxHub"/> run, in the sandbox's environment, as Claude Sessions there needs it, and gives
-   ///   this process the hub's variables on top, with its stand-in for Claude Code first on the <c>PATH</c>, for the
-   ///   sandbox Rider it starts: the hub puts the stand-in on no one's <c>PATH</c>, and the sandbox Rider's goes on to the
-   ///   shells of the sessions its Claude Sessions starts. Returns where the hub's parts are.
-   /// </summary>
-   SandboxHubStarted RunTheHub()
-   {
-      TakeTheSandboxsOwnEnvironment();
-      var hub = _hub.Start();
-      foreach(var (name, value) in hub.Environment) Environment.SetEnvironmentVariable(name, value);
-      var path = Environment.GetEnvironmentVariable("PATH")!;
-      if(!path.StartsWith(hub.FolderOfTheStandInForClaudeCode + Path.PathSeparator))
-         Environment.SetEnvironmentVariable("PATH", hub.FolderOfTheStandInForClaudeCode + Path.PathSeparator + path);
-      return _hubStarted = hub;
-   }
-
-   /// <summary>Where the parts of the sandbox's hub are: it is had run first, unless this process has had it run already.</summary>
-   SandboxHubStarted ItsHub => _hubStarted ?? RunTheHub();
-
-   HubsLocalApi LocalApiOfItsHub => new(ItsHub.AnnouncementFolder);
-
-   /// <summary>
-   ///   Has the sandbox's hub restart the sandbox Rider, as the published hub restarts Magnus's IDEs for a deploy, its
-   ///   restarter running <paramref name="beforeItStartsAgain"/>, unless null, before it starts it again; and returns once
-   ///   the hub has started the restart. <see cref="TheIdeRestartOfItsHub"/> tells how it goes, and
-   ///   <see cref="IdeRestartsLog"/> has each step.
-   /// </summary>
-   /// <remarks>
-   ///   Through its local API's <c>POST /ide-restart</c>, as Magnus asks himself, so the hub shows him no prompt, whatever
-   ///   window is in front. Not as an agent asks, with <c>ClaudeTooling.exe ides restart</c>: that shows Magnus the prompt
-   ///   while a window of an IDE being restarted is Windows' foreground window, as the sandbox Rider's may be once it has
-   ///   started.
-   /// </remarks>
-   public void AskItsHubToRestartTheIde(string why, string askedBy, IReadOnlyList<string>? beforeItStartsAgain)
-   {
-      RunTheHub();
-      LocalApiOfItsHub.AskToRestartTheIdes(why, askedBy, [EverydayIde.Rider.NameAtTheHub], beforeItStartsAgain);
-   }
-
-   /// <summary>The restart of the IDE the sandbox's hub has under way, or made last: see <see cref="HubsLocalApi.TheIdeRestart"/>.</summary>
-   public JsonNode? TheIdeRestartOfItsHub() => LocalApiOfItsHub.TheIdeRestart();
-
-   /// <summary>The log in which the sandbox's hub records each step of each restart of the IDEs it makes, with its time.</summary>
-   public string IdeRestartsLog => Path.Combine(ClaudeCodeFolder, "ide-restarts.log");
-
-   /// <summary>
-   ///   Stops the sandbox, as <see cref="Stop"/> does, then <see cref="ItsCloyd"/>'s application, and its hub, with the
-   ///   sessions that ran in Cloyd: they run in the hub's session hosts, which outlive the sandbox Rider and Cloyd, as
-   ///   they do Magnus's IDEs. Returns what the hub's <see cref="SandboxHub.Stop"/> ended.
-   /// </summary>
-   public string StopAndEndItsSessions()
-   {
-      Stop();
-      ItsCloyd.StopTheApplication();
-      _hubStarted = null;
-      return _hub.Stop();
-   }
-
-   /// <summary>Ends the sessions that ran in the sandbox, in its hub's session hosts, and returns how many it ended.</summary>
-   int EndItsSessions() => LocalApiOfItsHub.EndTheSessionHosts();
-
-   /// <summary>
-   ///   Closes the sandbox's windows until it exits, as a human closing them would. <see cref="ItsCloyd"/> runs on, and
-   ///   the sessions in their session hosts, as Magnus's do when his IDE exits: <see cref="StopAndEndItsSessions"/> ends
-   ///   them.
-   /// </summary>
+   /// <summary>Closes the sandbox’s windows and waits for Rider to exit.</summary>
    public void Stop()
    {
       var running = RunningProcess();
@@ -426,7 +294,7 @@ public sealed class SandboxRider
       Process? restarted = null;
       WaitUntil(() => (restarted = TheRiderThatAnnouncedClaudeSessionsLocalApi(startedAfter: askedAbout)) is not null, HowLongStartingMayTake, "the restarted sandbox Rider to announce Claude Sessions' local API");
       var announced = restarted!;
-      Record(announced);
+      Record(announced, RecordedCloydFolder);
       WaitUntil(() => FramesOf(announced).Count > 0, HowLongStartingMayTake, "the restarted sandbox Rider to show a window");
       WaitUntil(() => TheMcpServerHasIndexed(solution), HowLongStartingMayTake, $"the MCP server on port {McpPort} to answer with {solution} loaded and indexed");
       PlaceWindows();
@@ -457,10 +325,7 @@ public sealed class SandboxRider
          ? process
          : null;
 
-   /// <summary>
-   ///   Kills the sandbox Rider, as a crash ends it: nothing of it saves anything as it goes. <see cref="ItsCloyd"/> runs
-   ///   on, and the sessions in their session hosts.
-   /// </summary>
+   /// <summary>Ends the sandbox Rider as a crash would, without saving its open windows.</summary>
    public void Kill()
    {
       var running = RunningProcess();
@@ -481,29 +346,20 @@ public sealed class SandboxRider
    {
       if(RunningProcess() is not {} running) return ["The sandbox Rider isn't running."];
 
-      var hub = ItsHub;
       return ScreenThread.Run(() => (IReadOnlyList<string>)
                               [
                                  $"The sandbox Rider runs as process {running.Id}.",
                                  .. FramesOf(running).Select(it => "  sandbox window: " + it.Description),
                                  "  development IDEA window: " + (SandboxWindowPlacement.TheDevelopmentIdeaWindow()?.Description ?? "none open"),
-                                 "  MCP health: " + (TheMcpServersHealth() ?? "nothing listens on port " + McpPort),
-                                 $"  hub: process {hub.ProcessId}, announced in {hub.Announcement}, its log {hub.Log}",
-                                 .. WhatItsCloydShows().Select(it => "  " + it)
+                                 "  MCP health: " + (TheMcpServersHealth() ?? "nothing listens on port " + McpPort)
                               ]);
    }
 
-   /// <summary>Whether <see cref="ItsCloyd"/>'s application runs, and the project windows it shows.</summary>
-   public IReadOnlyList<string> WhatItsCloydShows() =>
-      ItsCloyd.TheApplication() is {} application
-         ? [$"Cloyd: the application runs as process {application.Id}, from {ItsCloyd}.", .. (ItsCloyd.Windows() ?? []).Select(it => $"  window '{it!["title"]}' of {it["project"]}")]
-         : [$"Cloyd: no application runs from {ItsCloyd}."];
-
-   /// <summary>Puts the sandbox's windows, and its Cloyd's, where <see cref="SandboxWindowPlacement"/> says.</summary>
+   /// <summary>Places the sandbox’s windows beside the development IDE.</summary>
    public void PlaceWindows()
    {
       var running = RunningProcess() ?? throw new InvalidOperationException("The sandbox Rider isn't running.");
-      SandboxWindowPlacement.Apply([.. FramesOf(running), .. ItsCloyd.WindowsOnTheDesktop()]);
+      SandboxWindowPlacement.Apply(FramesOf(running));
    }
 
    /// <summary>
@@ -611,27 +467,11 @@ public sealed class SandboxRider
       return Process.Start(startInformation) ?? throw new InvalidOperationException($"Could not start {_rider.Launcher}.");
    }
 
-   /// <summary>
-   ///   Gives this process the environment the sandbox Rider starts in, unless it has it: it's started through the shell,
-   ///   which can't take environment variables for one start. This process has it once it has had the hub run.
-   /// </summary>
+   /// <summary>Sets the paths inherited by the sandbox Rider and any additional solution launchers.</summary>
    void TakeTheSandboxsEnvironment()
    {
-      if(_hubStarted is null) RunTheHub();
-   }
-
-   /// <summary>
-   ///   Gives this process the environment of the sandbox's processes, its hub's variables apart, which
-   ///   <see cref="RunTheHub"/> adds: the hub starts in it too, and serves by the folder of the IDEs' announcements and
-   ///   Royder's port.
-   /// </summary>
-   void TakeTheSandboxsOwnEnvironment()
-   {
-      LeaveOutTheClaudeCodeSessionThisRunsIn();
-      // For the hub's Rider restart: the IDEs it restarts are those announced here, the sandbox Rider's.
       Environment.SetEnvironmentVariable("CLAUDE_SESSIONS_LOCAL_API_FOLDER", LocalApiAnnouncementsFolder);
-      // Claude Sessions runs the sandbox's own Cloyd, which serves this folder, apart from Magnus's.
-      Environment.SetEnvironmentVariable("CLOYD_FOLDER", ItsCloyd.Folder);
+      Environment.SetEnvironmentVariable("CLOYD_FOLDER", CloydCommand.Folder);
       // The sandbox is in the user's home folder, which is a git repository: without a ceiling, git takes the solutions in
       // the sandbox for part of it.
       Environment.SetEnvironmentVariable("GIT_CEILING_DIRECTORIES", _root);
@@ -639,21 +479,6 @@ public sealed class SandboxRider
       Environment.SetEnvironmentVariable("RIDER_VM_OPTIONS", JvmOptionsFile);
       Environment.SetEnvironmentVariable("DOTNET_ANALYSIS_AND_REFACTORING_MCP_PORT", McpPort.ToString());
       Environment.SetEnvironmentVariable("DOTNET_ANALYSIS_AND_REFACTORING_MCP_TOOLS", _mcpTools.Folder);
-   }
-
-   /// <summary>
-   ///   Removes from this process's environment, which the sandbox inherits, the variables that the Claude Code session
-   ///   these tools run in sets for its child processes: a Claude Code that Claude Sessions starts in the sandbox would
-   ///   otherwise take itself for a child of that session, and neither record its session nor save its transcript. Those
-   ///   set for the user or the machine stay, as an IDE started from the desktop has them.
-   /// </summary>
-   static void LeaveOutTheClaudeCodeSessionThisRunsIn()
-   {
-      foreach(var name in Environment.GetEnvironmentVariables().Keys.Cast<string>())
-         if(name.StartsWith("CLAUDE", StringComparison.OrdinalIgnoreCase)
-         && Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.User) is null
-         && Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.Machine) is null)
-            Environment.SetEnvironmentVariable(name, null);
    }
 
    void WriteTheFoldersFile()
@@ -703,7 +528,7 @@ public sealed class SandboxRider
    {
       if(TheRecordedProcess() is {} recorded) return recorded;
       if(TheRiderThatAnnouncedClaudeSessionsLocalApi(startedAfter: DateTime.MinValue) is not {} announced) return null;
-      Record(announced);
+      Record(announced, RecordedCloydFolder);
       return announced;
    }
 
@@ -717,7 +542,10 @@ public sealed class SandboxRider
    }
 
    /// <summary>Records <paramref name="process"/> in <see cref="ProcessFile"/> as the sandbox's, by its id and its start, as Windows reuses ids.</summary>
-   void Record(Process process) => File.WriteAllText(ProcessFile, $"{process.Id};{process.StartTime.Ticks}");
+   void Record(Process process, string? cloydFolder) => File.WriteAllText(ProcessFile, $"{process.Id};{process.StartTime.Ticks};{cloydFolder}");
+
+   /// <summary>A restart inherits CLOYD_FOLDER. Older sandbox launchers recorded only the process id and start time.</summary>
+   string? RecordedCloydFolder => File.Exists(ProcessFile) ? File.ReadAllText(ProcessFile).Split(';', 3).ElementAtOrDefault(2) : null;
 
    /// <summary>The sandbox's windows apart from its splash screen.</summary>
    static IReadOnlyList<TopLevelWindow> FramesOf(Process process) =>

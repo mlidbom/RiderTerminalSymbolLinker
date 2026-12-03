@@ -22,7 +22,7 @@ A second Rider with folders of its own under `%LOCALAPPDATA%\RiderTerminalSymbol
 `RIDER_PROPERTIES`, which runs the working tree's builds of both plugins on a copy of
 `tests/RiderTerminalSymbolLinker.FixtureSolution`, the fixture solution. Its window goes on IDEA's virtual desktop, on
 the other monitor. Claude Sessions runs in any JetBrains IDE, and is checked in this Rider too: what it uses is the
-platform's and the terminal's, alike in every IDE.
+JetBrains platform’s APIs, shared by those IDEs.
 
 - **Plugins of its own:** `sandbox install` builds with Gradle's `prepareSandbox`, which every project has, and copies
   our plugins into the sandbox's plugins folder. Loading it straight from Gradle's folder kept Gradle from building while the sandbox ran:
@@ -52,18 +52,8 @@ platform's and the terminal's, alike in every IDE.
   and description, which the changelog edits).
   Once, right after the sandbox started, a replaced jar wasn't noticed, nor any change after it, until a restart
   (2026-11-17): not seen since, and not understood.
-- **A Cloyd of its own:** `sandbox install` mirrors the Cloyd Magnus's IDEs run, `%LOCALAPPDATA%\Cloyd\bin`, which
-  `~/.claude`'s `src/publish.ps1` installs, into `cloyd\bin` in the sandbox's folder (`InstalledCloyd`), so that Claude
-  Sessions is specified against the Cloyd it runs with; `CLOYD_FOLDER` names that folder in the sandbox
-  Rider's environment: so Claude Sessions there runs the sandbox's `Cloyd.exe --project` as a project opens, and the
-  application it starts serves the sandbox's folder, with the sandbox's hub, apart from Magnus's Cloyd. A new build of
-  Cloyd ends the application that runs the old one, and has Claude Sessions show the projects again, through a reload of
-  the plugin, which runs its startup again. The application outlives the sandbox Rider, as Magnus's outlives his IDEs;
-  `sandbox stop`, and the end of a specification run that started the sandbox, close its windows. Its windows go where
-  the sandbox Rider's go, after opening on the virtual desktop that's shown, as Rider's do. `sandbox cloyd` tells what
-  it shows. The sandbox Rider runs in no job, as the tools start it, where Magnus's IDEs run in the one explorer starts
-  them in (2026-11-20): Cloyd's breaking away from an IDE's job is specified in Cloyd's own specifications, in
-  `~/.claude`.
+- **The Cloyd command:** `CLOYD_FOLDER` points at `stand-in-for-cloyd` under the sandbox folder. Its
+  `bin/Cloyd.exe` records the arguments Claude Sessions passes when a project opens or Magnus asks to show it.
 - **JVM options of its own:** `rider64.exe.vmoptions` in the sandbox's folder, which `RIDER_VM_OPTIONS` names, holds
   `-Xmx2048m`, the installation's default heap. Without it, Rider's launcher reads the everyday Riders'
   `%APPDATA%\JetBrains\Rider2026.3\rider64.exe.vmoptions` wherever `idea.config.path` points, and the sandbox ran with
@@ -74,30 +64,8 @@ platform's and the terminal's, alike in every IDE.
 - **Ports:** the MCP server listens on 23861 there. Rider 2026.3's second backend process,
   `Rider.LightweightBackend.exe`, loads that plugin too, and its server takes the next free port, empty: not intended,
   and on the MCP plugin's backlog. So the observation channels are on 23871 and 23872, well away.
-- **No trace of the Claude Code session the tools run in:** the sandbox inherits the tools' environment, and a Claude
-  Code session sets variables for its children, `CLAUDE_CODE_CHILD_SESSION` and its session id among them. A Claude Code
-  started in the sandbox then took itself for a child session, and neither recorded its session nor saved its
-  transcript. So the sandbox starts without the `CLAUDE*` variables that aren't set for the user or the machine.
-- **A stand-in for Claude Code:** the tooling owner's, which the hub's own specifications run too, published as
-  `~/.claude/bin/stand-in-for-claude-code` (its source in `~/.claude/src/StandInForClaudeCode`), is copied with the
-  sandbox's hub, and first on the sandbox Rider's `PATH`: see the sandbox's hub below. It has a `CLAUDE_CONFIG_DIR` of
-  its own, the Claude Code folder the sandbox's hub serves, records its
-  session and keeps its transcript where Claude Code does, and understands `--name`, `--resume`, `/clear`, `/rename`
-  and `/exit`. It draws an input box, which takes keys as Claude Code's does, and which the hub types into, and answers
-  each prompt with `Heard: <the prompt>`; `Be busy for <n> seconds` keeps it busy. Above
-  the box it says which session it runs, each prompt as `> <the prompt>`, and the size of its terminal as it starts and
-  each time it changes, the size Claude Code would draw itself at. So specifications run in seconds,
-  cost nothing, and leave nothing in Magnus's `~/.claude`. Cloyd starts its sessions' shells in an environment of
-  their own, which hasn't the stand-in on its `PATH` until the hub puts it there (the tooling owner, 2026-11-20): a
-  session started in the sandbox's Cloyd would run the real Claude Code meanwhile. Until 2026-11-19 the sandbox ran a
-  fake of its own, `tools/FakeClaudeCode`, with no input box.
-- **No MCP Server banner above a terminal tab:** the MCP Server plugin's banner, which asks to enable the IDE's MCP
-  server when `claude` starts in a tab, is dismissed in the sandbox's settings (`SandboxRiderSettings`), as Magnus's
-  Riders, with the server enabled, don't show it. It takes three rows from the tab without a resize of the shell, so
-  the specification of the size Claude Code draws at failed for it.
-- **Nothing waits for a human:** the sandbox exits without confirming, and terminates terminal processes as it exits
-  without asking (`processCloseConfirmation`): the terminal's dialog about Claude Sessions' running tabs blocked its
-  exit.
+- **Unattended startup and shutdown:** the sandbox trusts its solutions folder, opens each additional solution in a
+  new window, and exits without asking for confirmation.
 
 ## The observation channels
 
@@ -110,23 +78,17 @@ reload of the plugin, whose unloading stops the server on the EDT.
   which rows a picker shows. The links report what a click did through `LinkClickOutcomes`, which nothing listens to
   outside the sandbox. The `sandbox state|links|click|picker` commands call it.
 - **Claude Sessions',** `dev.magnus.claudesessions.observation.ObservationChannel` on 23872, tells when its build
-  started and the projects open, and has the IDE look at its plugins folder, for a reload. What the plugin has Cloyd
-  show, the tools read from the sandbox's Cloyd's own local API: `sandbox cloyd`. Until 0.2.0 it drove the tool window,
-  its tabs, the chat, the New Claude Session popup and the session history picker, through `sandbox sessions` and
-  `sandbox chat` commands, which went with them. Its chat's pictures rendered the transcript in a Compose scene of its
-  own: the sandbox's window is on a virtual desktop of its own, where Compose draws nothing, so painting the panel gave
-  an empty picture.
+  started, which projects and files are open, where the editor caret is, and which windows the IDE put back on their
+  desktops. It can ask the IDE to reload the plugins or perform Tools > Show the Project in Cloyd.
 
 ## The specifications
 
 Cloyd's own specifications, and where their time goes, are in `~/.claude/dev_docs/cloyd/developing-cloyd.md`.
 
-**The plugins':** `dotnet test tests/RiderTerminalSymbolLinker.Specifications` checks what the symbol linker links and what a click does,
-in the sandbox, against the fixture solution, and, in `ClaudeSessions/`, what Claude Sessions does: has the sandbox's
-Cloyd show each project's window as it opens, and lists the IDE's windows and restarts it through its local API, Cloyd's
-application running on through the restart (`ClaudeSessionsInTheSandbox`). Each story starts with the fixture solution
-open, and Cloyd showing it. A run starts a stopped sandbox, in about half a minute, and stops it again at its
-end: the sandbox holds about 4.6 GB of Magnus's memory, and he wants it off when it isn't in use (2026-11-17). A
+Run `dotnet test tests/RiderTerminalSymbolLinker.Specifications` to check the symbol linker's links and what a click
+does in the fixture solution. The Claude Sessions specifications check the Cloyd command line, opening files through
+the IDE’s local API, and restarting the IDE with its windows back on their desktops. A run starts a stopped sandbox
+and stops it at the end to release its memory. A
 sandbox that `sandbox start` started is left running, and gets the working tree's build reloaded, so a run takes
 seconds: start it so for a stretch of work, and `sandbox stop` it when the work is done. Every click starts with no
 editor open.
@@ -146,54 +108,20 @@ its pipe until both daemons were stopped. A build that finds a daemon running do
 happens only sometimes. They don't yet cover the terminal itself: whether it applies the filters, and
 re-highlights old output.
 
-## The sandbox's Claude Code, git and local API
+## The sandbox’s git and local API
 
-- **The sandbox's hub** (`SandboxHub`), which the sandbox's Cloyd follows for the Claude Codes that run, and which
-  starts the session hosts its sessions run in: the tooling's own sandbox hub, which
-  `~/.claude/bin/ClaudeTooling.exe hub sandbox start <folder>` runs in `hub` in the sandbox's folder, from a copy of
-  the published build with its stand-in for Claude Code, as the hub's contract has it in "A sandbox's hub". The
-  command prints where the hub's parts are, the contract's `SandboxHubStarted`, which the tools compile in: its Claude
-  Code folder, its announcement, its log, the stand-in's folder, and the three variables that name them, which the
-  sandbox Rider gets too, and through it its Cloyd. The tools put the stand-in's folder first on the sandbox Rider's `PATH` themselves, as the
-  contract asks of a client. For its Rider restart, `CLAUDE_SESSIONS_LOCAL_API_FOLDER` names the sandbox Rider's
-  announcements, the only IDEs it restarts, and `DOTNET_ANALYSIS_AND_REFACTORING_MCP_PORT` the sandbox's Royder: the
-  command starts the hub in the tools' environment, which has both. A hub that runs with other values of the variables
-  it serves by is ended and started anew by the command. It's run as the sandbox starts, before each install into a
-  running one, taking the published build anew when there is a newer one, and once in any tools process that needs a
-  part of it. It stops 5 minutes after the last stream of it closes; `hub sandbox stop` ends it at once,
-  with its session hosts and stand-ins. `sandbox status` says where it announces itself. Until 2026-11-20 the tools
-  copied and started the hub themselves. `When_the_hub_restarts_rider` has it restart the sandbox
-  Rider through `POST /rider-restart`, with `askedByMagnus`, so it shows Magnus no prompt: an agent's
-  `ClaudeTooling.exe rider restart` shows him one while a Rider's window is Windows' foreground window, as the sandbox
-  Rider's may be once it has started, or his own. Its steps are in `rider-restarts.log` in the sandbox's
-  Claude Code folder.
-- **The sandbox's session hosts outlive it and its Cloyd,** as Magnus's do his IDEs, their shells in the fixture
-  solution's copy:
-  `sandbox stop`, and the end of a specification run that started the sandbox, end them with the hub, through
-  `hub sandbox stop` (`SandboxRider.StopAndEndItsSessions`), and a start that copies the fixture solution afresh,
-  which their shells would hold, ends them through the hub's local API. Their log is `session-hosts.log` in the sandbox's Claude Code folder.
-- **The stand-in's record** says `idle` or `busy`, with the time, and `interactive`: the hub leaves out a record with no
-  status. It has `procStart` too, the process's creation time as a Windows FILETIME, exact to the 100 nanoseconds as
-  Claude Code writes it, which the hub checks against the running process from its step 2 on: a mismatch there drops
-  the sandbox's records. The hub tells of a Claude Code about a tenth of a second after it writes its record.
-- **The stand-in** writes its transcripts in Claude Code's format, the entries Claude Sessions and the hub read: a
-  `user` entry with its folder, Claude's reply and a `last-prompt` for each prompt, an `ai-title` after the first, and
-  a `custom-title` for `/rename <name>`, and for `--name <name>` as it starts. `--resume` finds the transcript in any
-  project's folder, as Claude Code does. The sandbox's hub copies a newly published stand-in when it next runs, moving
-  the files in use aside, so a running stand-in runs on.
 - **`GIT_CEILING_DIRECTORIES` is the sandbox's folder:** the sandbox is in Magnus's home folder, a git repository, which
   git would otherwise take the fixture solution for part of. A story that needs git makes the solution a repository of
   its own, and deletes it after.
 - **The sandbox's Claude Sessions announces its local API in a folder of its own,** which
   `dev.magnus.claudesessions.localApi.announcements` names in its `idea.properties`: so that Magnus's tools and IDEs
-  don't take it for one of theirs, and a story can stand in another IDE there (`AnotherIdeStandIn`).
+  recognize only their own IDEs.
 - **A story can crash the sandbox Rider, or have it restart itself:** `SandboxRider.Kill` ends its process tree, as a
   crash would, and `SandboxRider.FollowItsRestart` follows a restart Rider makes itself, through Claude Sessions'
   `POST /restart`, to the process whose local API announces itself next.
 - **A story can open more solutions:** `SandboxRider.AnotherCopyOfTheFixtureSolution` copies the fixture solution into
   a folder of its own, and `OpenAlso` hands it to the running sandbox, which opens it in a window of its own
-  (`confirmOpenNewProject2` is "new window" in its settings), and Cloyd shows it too. Stop the sandbox, and its Cloyd's
-  application, before deleting the copies, or the sandbox opens them again at its next start.
+  (`confirmOpenNewProject2` is "new window" in its settings). The story ends the sandbox before deleting the copies and reopens the fixture solution.
 
 ## Deploying to Magnus's IDEs
 
@@ -204,13 +132,8 @@ one's folder under `%APPDATA%\JetBrains` (Rider since 2026-11-17, IDEA and PyCha
 each reloads a plugin without a restart when it next looks at its plugins folder, expected when he switches to its
 window. The deploy says for each IDE whether it does, or needs a restart: a plugin new to an IDE always does.
 
-**Cloyd, which Claude Sessions runs from 0.2.0, is deployed from `~/.claude`,** where it moved on 2026-11-23: its
-`src/publish.ps1` installs it into `%LOCALAPPDATA%\Cloyd\bin` (`~/.claude/dev_docs/cloyd/developing-cloyd.md`), and
-`everyday deploy` no longer does. The application that runs runs on with the build it has until its last window
-closes; the next launch starts the new one, and `ClaudeTooling.exe cloyd restart` has it take the new build at once,
-on Magnus's go. That document also says how to diagnose a crash, check the tabs through a restart, and see what links
-in a line of a terminal's output. `everyday cloyd` reads where its windows are, changing
-nothing: each one's virtual desktop, and its project's IDE window's, which it is to keep to (`CloydBesideTheIdes`).
+Cloyd’s build and installation are owned by `~/.claude/src/publish.ps1`. Its development environment is described
+in `~/.claude/dev_docs/cloyd/developing-cloyd.md`.
 
 **A build that needs a restart isn't put into a running IDE that reloads,** and the deploy says `DIDN'T DEPLOY`, and
 `--dry-run` says `CLOSE <IDE> FIRST`. Such a build adds or removes a file, or changes what its plugin.xml registers, and
@@ -244,8 +167,9 @@ the hub's `GET /ide-restart` until every IDE is back, and prints its steps, its 
 agent that runs it survives the restart, in its session host. A build that changes no registration still goes in by
 `everyday deploy`, a reload. The running IDEs need a Claude Sessions that knows `beforeItStartsAgain`, which this deploy
 can't bring itself: an older one restarts without the command, and the IDE comes back with the build it had. The hub's
-contract is its "Restarting the IDEs"; `When_the_hub_restarts_the_ide_for_a_deploy` runs such a restart of the sandbox
-Rider through the sandbox's hub, with a command that records that it ran between the exit and the start.
+contract is its "Restarting the IDEs". The sandbox specifications send `beforeItStartsAgain` directly to
+`POST /restart` and check that the command runs between the old and new processes. The hub’s own specifications use
+`FakeIde` to check its side of a restart.
 
 **`everyday reload <plugin> [<IDE>]` reloads the build an IDE has,** to see in Magnus's own IDEs what a reload does,
 such as whether what it shows comes through it. It gives the plugin's jars the time of now, as `sandbox reload` does in the

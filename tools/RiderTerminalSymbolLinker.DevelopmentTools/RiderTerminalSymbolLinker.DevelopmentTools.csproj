@@ -16,17 +16,15 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\StandInForCloyd\StandInForCloyd.csproj" ReferenceOutputAssembly="false"
+                      SkipGetTargetFrameworkProperties="true" OutputItemType="Content" CopyToOutputDirectory="PreserveNewest" />
     <!-- The fixture solution's source generator, for its DLL, which every copy of the fixture solution gets: see
          SandboxRider.CopyTheFixtureSolutionTo. -->
     <ProjectReference Include="..\..\tests\RiderTerminalSymbolLinker.FixtureSourceGenerator\RiderTerminalSymbolLinker.FixtureSourceGenerator.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- What the tooling's `hub sandbox start` prints, as the hub's contract types it: see SandboxHub. The contract's
-         types are for its clients to compile in, as Cloyd does (~/.claude/dev_docs/the-hubs-local-api.md). -->
-    <Compile Include="$(USERPROFILE)\.claude\src\ClaudeTooling.Hub.LocalApi.Contract\Sandboxes\SandboxHubStarted.cs" Link="HubLocalApiContract\Sandboxes\SandboxHubStarted.cs" />
-    <!-- The hub's announcement, and how to read it: see HubsLocalApi. -->
-    <Compile Include="$(USERPROFILE)\.claude\src\ClaudeTooling.Hub.LocalApi.Contract\WhatTheAnnouncementSays.cs" Link="HubLocalApiContract\WhatTheAnnouncementSays.cs" />
+    <!-- The hub replaces its announcement atomically. Use its reader for sharing and retry semantics. -->
     <Compile Include="$(USERPROFILE)\.claude\src\ClaudeTooling.Hub.LocalApi.Contract\FileTheHubWritesWhole.cs" Link="HubLocalApiContract\FileTheHubWritesWhole.cs" />
   </ItemGroup>
 

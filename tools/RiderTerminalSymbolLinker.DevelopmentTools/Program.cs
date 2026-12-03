@@ -1,4 +1,3 @@
-using RiderTerminalSymbolLinker.DevelopmentTools.Cloyd;
 using RiderTerminalSymbolLinker.DevelopmentTools.Plugin;
 using RiderTerminalSymbolLinker.DevelopmentTools.Riders;
 
@@ -18,14 +17,12 @@ static class Program
                                                       build, and waits until it has.
                           sandbox install [--mcp marketplace]
                                                       Builds the working tree's plugin and puts it in the sandbox's plugins
-                                                      folder, which a running sandbox reloads it from in a second, and
-                                                      Magnus's installed Cloyd in the sandbox's Cloyd folder. With it
-                                                      the .NET Analysis&Refactoring MCP: by default the build the everyday
+                                                      folder. A running sandbox reloads the plugins. Also installs the
+                                                      .NET Analysis&Refactoring MCP, by default the build the everyday
                                                       Riders run, its plugin and its deployed tools builds; or the
                                                       Marketplace's. A running sandbox restarts when the MCP's plugin
                                                       changes, and swaps to new tools builds at its next call.
-                          sandbox stop                Closes the sandbox Rider and its Cloyd application, and ends the
-                                                      sessions that ran in them, which run on in their session hosts
+                          sandbox stop                Closes the sandbox Rider
                           sandbox place               Puts the sandbox's windows in their place again
                           sandbox status              Whether it runs, where its windows are, what the MCP server answers
 
@@ -44,11 +41,6 @@ static class Program
                           sandbox picker close        Closes that picker
                           sandbox picker picture <png-file>
                                                       Paints that picker, as it shows, into a PNG file, and leaves it open
-
-                        What Claude Sessions has Cloyd do in the sandbox:
-
-                          sandbox cloyd               The sandbox's Cloyd application, in %LOCALAPPDATA%\RiderTerminalSymbolLinkerSandbox\cloyd,
-                                                      and the project windows it shows
 
                         Magnus's IDEs:
 
@@ -80,8 +72,6 @@ static class Program
                                                       Has his IDEs, or only the one named, such as Rider or
                                                       "IntelliJ IDEA", reload the build of the plugin they have, when he
                                                       next switches to its window
-                          everyday cloyd              Where his Cloyd application's windows are: each one's virtual
-                                                      desktop, and its project's IDE window's, which it is to keep to
                         """;
 
    static int Main(string[] arguments)
@@ -106,7 +96,8 @@ static class Program
             using(sandbox.TakeTheTurn("`sandbox install`")) Console.WriteLine(sandbox.Install(Enum.Parse<McpBuild>(mcp, ignoreCase: true)));
             break;
          case ["sandbox", "stop"]:
-            using(sandbox.TakeTheTurn("`sandbox stop`")) Console.WriteLine($"Stopped the sandbox Rider. {sandbox.StopAndEndItsSessions()}");
+            using(sandbox.TakeTheTurn("`sandbox stop`")) sandbox.Stop();
+            Console.WriteLine("Stopped the sandbox Rider.");
             break;
          case ["sandbox", "place"]:
             sandbox.PlaceWindows();
@@ -131,12 +122,6 @@ static class Program
             break;
          case ["sandbox", "picker", "picture", var pngFile]:
             Console.WriteLine(ObservationChannel.Indent(sandbox.SymbolLinkerObservation.PicturePicker(pngFile)));
-            break;
-         case ["sandbox", "cloyd"]:
-            foreach(var line in sandbox.WhatItsCloydShows()) Console.WriteLine(line);
-            break;
-         case ["everyday", "cloyd"]:
-            foreach(var line in CloydBesideTheIdes.WhereTheWindowsAre(InstalledCloyd.Everyday)) Console.WriteLine(line);
             break;
          case ["everyday", "reload", var plugin]:
             foreach(var line in EverydayIdes.Reload(OurPlugin.Named(plugin))) Console.WriteLine(line);

@@ -2,8 +2,7 @@ namespace RiderTerminalSymbolLinker.DevelopmentTools.Plugin;
 
 /// <summary>Makes one folder hold exactly what another does, touching only the files that differ.</summary>
 /// <remarks>
-///   A running Rider maps its plugins' jars into memory, as a running Cloyd application does its DLLs, and Windows
-///   refuses to overwrite or delete a mapped file, but lets it be moved. So a file that is replaced or removed is moved to a set-aside folder first, and deleted from
+///   A running Rider maps its plugins' jars into memory, and Windows refuses to overwrite or delete a mapped file, but lets it be moved. So a file that is replaced or removed is moved to a set-aside folder first, and deleted from
 ///   there by a later mirror, once nothing maps it any more.
 /// </remarks>
 sealed class FolderMirror

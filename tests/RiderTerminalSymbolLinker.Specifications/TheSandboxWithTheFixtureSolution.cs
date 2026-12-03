@@ -51,9 +51,8 @@ public sealed class TheSandboxWithTheFixtureSolution : IDisposable
       Environment.GetEnvironmentVariable("SANDBOX_MCP_BUILD") is {} build ? Enum.Parse<McpBuild>(build, ignoreCase: true) : McpBuild.Everyday;
 
    /// <summary>
-   ///   Stops the sandbox after <paramref name="failure"/> to start it. A failure to stop it too, as when its hub never
-   ///   started, is thrown together with <paramref name="failure"/>: thrown alone, it replaced the failure that mattered in
-   ///   every fact's message (2026-11-24).
+   ///   Stops the sandbox after <paramref name="failure"/> to start it. If stopping also fails, the exception
+   ///   includes both failures so each specification reports the startup error.
    /// </summary>
    void StopTheSandboxAfter(Exception failure)
    {
@@ -71,7 +70,7 @@ public sealed class TheSandboxWithTheFixtureSolution : IDisposable
    {
       try
       {
-         if(_theRunStartedTheSandbox) _sandbox.StopAndEndItsSessions();
+         if(_theRunStartedTheSandbox) _sandbox.Stop();
       }
       finally
       {
@@ -146,7 +145,8 @@ public sealed class TheSandboxWithTheFixtureSolution : IDisposable
       static bool IsReady(JsonNode? state) =>
          state?["projects"]!.AsArray().Any(it => it!["symbolIndex"]!["ready"]!.GetValue<bool>() && it["fileIndex"]!["ready"]!.GetValue<bool>() && EveryGeneratedFileIsLocated(it)) == true;
 
+      // GeometrySourceGenerator writes Ruler.g.cs and Swatch.g.cs. Rider can report just one while loading the second.
       static bool EveryGeneratedFileIsLocated(JsonNode project) =>
-         project["generatedFiles"]!["listed"]!.GetValue<int>() is var listed and > 0 && project["generatedFiles"]!["located"]!.GetValue<int>() == listed;
+         project["generatedFiles"]!["listed"]!.GetValue<int>() == 2 && project["generatedFiles"]!["located"]!.GetValue<int>() == 2;
    }
 }
