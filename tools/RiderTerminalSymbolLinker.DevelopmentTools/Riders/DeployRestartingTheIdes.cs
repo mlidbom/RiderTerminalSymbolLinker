@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using Compze.Threading;
 using Compze.Threading.Interprocess;
@@ -7,19 +6,19 @@ using RiderTerminalSymbolLinker.DevelopmentTools.Plugin;
 namespace RiderTerminalSymbolLinker.DevelopmentTools.Riders;
 
 /// <summary>
-///   A deploy that has the Claude tooling's hub restart Magnus's IDEs that run, and puts the build in each while it's
+///   A deploy that has the Claude tooling restart Magnus's IDEs that run, and puts the build in each while it's
 ///   down: for a build that changes what a plugin registers, which a running IDE can't take. Magnus, 2026-11-20: "I
 ///   greenlight, you install and restart. My IDEs come back just as they were on the same desktops."
 /// </summary>
 /// <remarks>
-///   The hub restarts the IDEs (<c>POST /ide-restart</c>), as Magnus asks himself, so with no prompt of his, and tells the
-///   agents while they're down. Each IDE's Claude Sessions restarts it running <see cref="IntoTheIdesThatClosed"/> once
+///   The Claude tooling restarts the IDEs (<see cref="ClaudeToolingsCommandLine.RestartTheIdesAsMagnusAsks"/>), as
+///   Magnus asks himself, so with no prompt of his, and tells the agents while they're down. Each IDE's Claude Sessions restarts it running <see cref="IntoTheIdesThatClosed"/> once
 ///   the IDE has exited, before it starts it again (its <c>RestartRunningACommand</c>), as the IDE's restarter: it takes the builds
 ///   <see cref="Stage"/> put aside, as the working tree may build on meanwhile, and the copy of these tools it runs
 ///   from. The sessions run on in their session hosts, the tabs attach to them again, and each window goes back to its
 ///   virtual desktop.<br/>
 ///   Several IDEs restart at once, each restarter running the deploy as its IDE exits, so the deploys take turns, and
-///   each puts the builds into every IDE that doesn't run: into its own, and into one the hub doesn't restart as it
+///   each puts the builds into every IDE that doesn't run: into its own, and into one the tooling doesn't restart as it
 ///   doesn't run.
 /// </remarks>
 static class DeployRestartingTheIdes
@@ -35,35 +34,36 @@ static class DeployRestartingTheIdes
    /// <summary>What each restarter's deploy did, line by line, as no window shows it.</summary>
    static string Log => Path.Combine(DevelopmentFolder, "deploys-restarting-the-ides.log");
 
-   /// <summary>How long the hub may take to have every IDE back: it gives up on an IDE after 15 minutes.</summary>
-   static readonly TimeSpan HowLongTheRestartMayTake = TimeSpan.FromMinutes(20);
-
    /// <summary>
-   ///   Builds the plugins, puts the builds into each IDE
-   ///   that doesn't run, and has the hub restart those that run and don't have them, putting them in as they're down. Writes each step, the hub's progress and the outcome to
-   ///   <paramref name="output"/>.
+   ///   Builds the plugins, puts the builds into each IDE that doesn't run, and has the Claude tooling restart those that
+   ///   run and don't have them, putting them in as they're down. Prints each step, the restart's progress and outcome,
+   ///   and what the restarters' deploys did, on the console.
    /// </summary>
-   public static void Run(TextWriter output)
+   public static void Run()
    {
       var staged = Stage(GradleSandbox.Filled());
-      foreach(var line in EverydayIdes.Deploy(staged, onlyInto: it => !it.IsRunning)) output.WriteLine(line);
+      foreach(var line in EverydayIdes.Deploy(staged, onlyInto: it => !it.IsRunning)) Console.WriteLine(line);
       var toRestart = EverydayIdes.IdesWithoutTheBuildsIn(staged).Where(it => it.IsRunning).ToList();
       if(toRestart.Count == 0)
       {
-         output.WriteLine("No IDE that runs lacks the builds: nothing to restart.");
+         Console.WriteLine("No IDE that runs lacks the builds: nothing to restart.");
          return;
       }
 
       var logWrittenBefore = File.Exists(Log) ? new FileInfo(Log).Length : 0;
-      var hub = HubsLocalApi.OfThePublishedHub;
-      hub.AskToRestartTheIdes("Claude Sessions or the symbol linker has a new build, which goes in while the IDE is down",
-                              "everyday deploy",
-                              [.. toRestart.Select(it => it.NameAtTheHub)],
-                              [Runner.Executable, "everyday", "deploy", "--into-the-ides-that-closed"]);
-      output.WriteLine($"The hub restarts {string.Join(" and ", toRestart)}, and the build goes into each while it's down.");
-      FollowTheRestart(hub, output);
-      output.WriteLine("What the restarters' deploys did:");
-      output.Write(LogWrittenSince(logWrittenBefore));
+      Console.WriteLine($"The Claude tooling restarts {string.Join(" and ", toRestart)}, and the build goes into each while it's down.");
+      try
+      {
+         ClaudeToolingsCommandLine.RestartTheIdesAsMagnusAsks("Claude Sessions or the symbol linker has a new build, which goes in while the IDE is down",
+                                                              "everyday deploy",
+                                                              toRestart,
+                                                              [Runner.Executable, "everyday", "deploy", "--into-the-ides-that-closed"]);
+      }
+      finally
+      {
+         Console.WriteLine("What the restarters' deploys did:");
+         Console.Write(LogWrittenSince(logWrittenBefore));
+      }
    }
 
    /// <summary>
@@ -91,27 +91,6 @@ static class DeployRestartingTheIdes
    {
       Runner.Take();
       return StagedPluginBuilds.StageFrom(builds, StagedBuildsFolder);
-   }
-
-   /// <summary>Writes each step of the hub's restart as it's taken, and its outcome once it's done.</summary>
-   static void FollowTheRestart(HubsLocalApi hub, TextWriter output)
-   {
-      var clock = Stopwatch.StartNew();
-      var stepsWritten = 0;
-      while(true)
-      {
-         var restart = hub.TheIdeRestart() ?? throw new InvalidOperationException("The hub tells of no restart of the IDEs.");
-         var steps = restart["progress"]!.AsArray();
-         for(; stepsWritten < steps.Count; stepsWritten++) output.WriteLine($"  {steps[stepsWritten]!["text"]!.GetValue<string>()}");
-         if(restart["stage"]!.GetValue<string>() == "done")
-         {
-            var outcome = restart["outcome"]!;
-            output.WriteLine($"{outcome["headline"]!.GetValue<string>()}: {outcome["description"]!.GetValue<string>()}");
-            return;
-         }
-         if(clock.Elapsed > HowLongTheRestartMayTake) throw new TimeoutException($"The hub's restart of the IDEs wasn't done after {HowLongTheRestartMayTake}.");
-         Thread.Sleep(TimeSpan.FromSeconds(1));
-      }
    }
 
    static void WriteToTheLog(string line)

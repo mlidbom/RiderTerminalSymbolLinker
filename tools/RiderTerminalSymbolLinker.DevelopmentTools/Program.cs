@@ -139,7 +139,7 @@ static class Program
             foreach(var line in EverydayIdes.Deploy(GradleSandbox.Filled(), intoRunningIdes: true)) Console.WriteLine(line);
             break;
          case ["everyday", "deploy", "--restarting-the-ides"]:
-            DeployRestartingTheIdes.Run(Console.Out);
+            DeployRestartingTheIdes.Run();
             break;
          case ["everyday", "deploy", "--into-the-ides-that-closed"]:
             DeployRestartingTheIdes.IntoTheIdesThatClosed();
