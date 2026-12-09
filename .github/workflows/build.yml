@@ -2,6 +2,8 @@ name: Build
 
 on:
   push:
+    # A commit of nothing but the memory its aigents share runs no CI (~/.claude/dev_docs/raigents.md).
+    paths-ignore: ['.aigents/**']
     branches: [ main ]
   pull_request:
     branches: [ main ]
