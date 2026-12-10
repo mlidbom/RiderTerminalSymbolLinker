@@ -20,8 +20,12 @@
 
 $root = $PSScriptRoot
 
+# The main checkout keeps .tooling, which git doesn't: a worktree, such as a haigent's, has none of its own. The folder
+# that holds git's common directory, .git, is the main checkout's.
+$mainCheckout = Split-Path -Parent (git -C $root rev-parse --path-format=absolute --git-common-dir)
+
 # Locate the repo-local JDK by glob, so a patch-version refresh of the JDK doesn't break this script.
-$jdkDir = Join-Path $root '.tooling\jdk'
+$jdkDir = Join-Path $mainCheckout '.tooling\jdk'
 $jdk = Get-ChildItem -LiteralPath $jdkDir -Directory -Filter 'jdk-*' -ErrorAction SilentlyContinue |
     Where-Object { Test-Path (Join-Path $_.FullName 'bin\java.exe') } |
     Sort-Object Name -Descending |
