@@ -2,7 +2,7 @@
   "about": [
     "How a line of text names the C# symbols it links to: words that name a type or member, words joined by dots that are the end of a symbol's qualified name as one symbol, and two words or more that are the end of a namespace's name as one namespace.",
     "Cloyd's chat and the .NET Terminal Symbol Linker link names alike, and both are checked against these cases: Cloyd by Finding_the_symbols_a_line_names, the symbol linker by SymbolReferencesTest.",
-    "This file is the original, in ~/.claude at src/Cloyd.Specifications/Links/CasesSharedWithTheSymbolLinker. The symbol linker keeps a copy in its test resources, and its tests fail while the copy differs from it.",
+    "This file is the original, in ~/.claude at src/Surfaces/Gui/Cloyt.Gui.Specifications/Links/CasesSharedWithTheSymbolLinker. The symbol linker keeps a copy in its test resources, and its tests fail while the copy differs from it.",
     "declarations: what each namespace declares, each type with its members' names and the types nested in it. A namespace without a name is the global one.",
     "cases: each case's line, and the links it has, in order: each to a type or member, or to a namespace, covering its name from start, the line's first character being at 0."
   ],

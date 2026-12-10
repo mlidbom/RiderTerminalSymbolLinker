@@ -15,8 +15,14 @@ internal object CasesSharedWithCloyd {
     /** Cloyd's checkout, the Claude tooling's, which Magnus's machine has and CI's doesn't. */
     val CLOYDS_CHECKOUT = File(System.getProperty("user.home"), ".claude")
 
+    /**
+     * Whether this machine has [CLOYDS_CHECKOUT]: a git checkout, not merely the folder Claude Code makes wherever it
+     * runs.
+     */
+    val isCloydsCheckoutHere: Boolean get() = CLOYDS_CHECKOUT.resolve(".git").exists()
+
     /** The folder of the original, in [CLOYDS_CHECKOUT]. */
-    val CLOYDS_FOLDER = File(CLOYDS_CHECKOUT, "src/Cloyd.Specifications/Links/CasesSharedWithTheSymbolLinker")
+    val CLOYDS_FOLDER = File(CLOYDS_CHECKOUT, "src/Surfaces/Gui/Cloyt.Gui.Specifications/Links/CasesSharedWithTheSymbolLinker")
 
     /** The copy's folder, as the build put it on the tests' class path. */
     val copy: File get() = File(CasesSharedWithCloyd::class.java.getResource(FOLDER)!!.toURI())

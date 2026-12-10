@@ -1,6 +1,7 @@
 package dev.magnus.csl
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import java.io.File
@@ -14,7 +15,12 @@ class CasesSharedWithCloydTest {
 
     @Test
     fun `the copy has Cloyd's files, as they are`() {
-        assumeTrue(CasesSharedWithCloyd.CLOYDS_CHECKOUT.resolve("src/Cloyd.Specifications").isDirectory, "No Cloyd's checkout here, to compare the copy with")
+        assumeTrue(CasesSharedWithCloyd.isCloydsCheckoutHere, "No Cloyd's checkout here, to compare the copy with")
+        assertTrue(
+            CasesSharedWithCloyd.CLOYDS_FOLDER.isDirectory,
+            "Cloyd's checkout has no folder of the original cases at ${CasesSharedWithCloyd.CLOYDS_FOLDER}: " +
+                "find where the tooling moved it, and point CasesSharedWithCloyd.CLOYDS_FOLDER there",
+        )
         assertEquals(
             textsIn(CasesSharedWithCloyd.CLOYDS_FOLDER),
             textsIn(CasesSharedWithCloyd.copy),

@@ -12,7 +12,7 @@ Each plugin has its own:
   [ClaudeSessions/build.gradle.kts](../../../ClaudeSessions/build.gradle.kts). It has no release yet, so its top
   version is the one in progress.
 
-Cloyd's changes are recorded in `~/.claude`, where it moved on 2026-11-23, in `src/Cloyd/CHANGELOG.md`.
+Cloyd's changes are recorded in `~/.claude`, where it moved on 2026-11-23, in `src/Surfaces/Gui/Cloyt.Gui/CHANGELOG.md`.
 
 ## Which version section to add it to
 
