@@ -213,12 +213,11 @@ helpers slept a minute at a time, for up to four minutes, before ending the turn
 under way.
 
 **Handing it a task,** the coordinating session, the one that hands the work. What briefing and reviewing a helper
-takes anywhere, learned on `~/.claude`'s C#, is in `~/.claude/dev_docs/working-with-codex-helpers.md`: read it before
-the first brief. Here:
+takes anywhere is in `~/.claude/dev_docs/a-guide-for-coordinators-of-haigents.md`: read it before the first brief.
+Here:
 
 1. Bring its branch up to `main` while it has nothing unmerged: `git -C <its checkout> merge --ff-only main`.
-2. Brief it with `send_to_peer` to `codex:<its id>`, a brief that stands alone, its points numbered, as that document
-   says. The limits in so many words, though the rule on working in a checkout other than the main one has them too:
+2. Brief it with `send_to_peer` to `codex:<its id>`, a brief that stands alone, its points numbered. The limits in so many words, though the rule on working in a checkout other than the main one has them too:
    deploy and reload nothing, use none of Rider's or ReSharper's editing tools, and what not to touch, such as code
    another session is changing. What is done: committed on its branch, the changelog entry where one is due, and
    permanent specifications in `tests/RiderTerminalSymbolLinker.Specifications`,
