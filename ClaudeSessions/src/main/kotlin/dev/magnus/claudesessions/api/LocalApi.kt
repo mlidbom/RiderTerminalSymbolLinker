@@ -40,7 +40,7 @@ import java.util.concurrent.Executors
  *    `{"error": <why not>}` when a modal dialog is open. The IDE may still ask on the way, as whether to end the
  *    processes that run, and the user may cancel it. Each project's window goes back to its virtual desktop once the
  *    project has opened again, as after every restart ([DesktopsThroughARestart]). The hub's restart of the IDEs asks,
- *    which the tooling owner builds (`~/.claude/dev_docs/restarting-the-ides.md`).
+ *    which the tooling owner builds (`C:/Dev/Cloyt/dev_docs/restarting-the-ides.md`).
  *    `beforeItStartsAgain` runs once the IDE has exited, and the IDE starts again once it has ended, as the IDE's updater
  *    applies a patch ([RestartRunningACommand]): the development tools put a build of a plugin in so, which a running
  *    IDE couldn't take.

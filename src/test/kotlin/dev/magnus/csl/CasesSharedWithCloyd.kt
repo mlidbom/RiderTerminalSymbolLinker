@@ -5,24 +5,34 @@ import java.io.File
 
 /**
  * The cases of linking names to C# symbols that these tests share with Cloyd's specifications, whose chat links names
- * as the terminal does: JSON files, whose original is Cloyd's, in `~/.claude` at [CLOYDS_FOLDER]. The test resources
- * hold a copy, in [FOLDER], and [CasesSharedWithCloydTest] fails while it differs from the original.
+ * as the terminal does: JSON files, whose original is Cloyd's, in Cloyt's checkout, in a folder named
+ * [ORIGINALS_FOLDER_NAME]. The test resources hold a copy, in [FOLDER], and [CasesSharedWithCloydTest] fails while it
+ * differs from the original.
  */
 internal object CasesSharedWithCloyd {
     /** The copy's folder, among this package's test resources. */
     const val FOLDER = "cases-shared-with-cloyd"
 
-    /** Cloyd's checkout, the Claude tooling's, which Magnus's machine has and CI's doesn't. */
-    val CLOYDS_CHECKOUT = File(System.getProperty("user.home"), ".claude")
+    /** Cloyt's main checkout, Cloyd's fproj's, which Magnus's machine has and CI's doesn't. */
+    val CLOYTS_CHECKOUT = File("""C:\Dev\Cloyt""")
+
+    /** Whether this machine has [CLOYTS_CHECKOUT], a git checkout. */
+    val isCloytsCheckoutHere: Boolean get() = CLOYTS_CHECKOUT.resolve(".git").exists()
 
     /**
-     * Whether this machine has [CLOYDS_CHECKOUT]: a git checkout, not merely the folder Claude Code makes wherever it
-     * runs.
+     * The name of the original's folder in [CLOYTS_CHECKOUT]'s source. It is found by its name alone, as the folders
+     * above it are renamed with Cloyt's UI.
      */
-    val isCloydsCheckoutHere: Boolean get() = CLOYDS_CHECKOUT.resolve(".git").exists()
+    const val ORIGINALS_FOLDER_NAME = "CasesSharedWithTheSymbolLinker"
 
-    /** The folder of the original, in [CLOYDS_CHECKOUT]. */
-    val CLOYDS_FOLDER = File(CLOYDS_CHECKOUT, "src/Surfaces/Gui/Cloyt.Gui.Specifications/Links/CasesSharedWithTheSymbolLinker")
+    /** The folders named [ORIGINALS_FOLDER_NAME] in [CLOYTS_CHECKOUT]'s source, its builds' output left out: one, the original's. */
+    val originalsFolders: List<File>
+        get() = CLOYTS_CHECKOUT.resolve("src").walkTopDown()
+            .onEnter { it.name !in FOLDERS_OF_BUILDS }
+            .filter { it.isDirectory && it.name == ORIGINALS_FOLDER_NAME }
+            .toList()
+
+    private val FOLDERS_OF_BUILDS = setOf("bin", "obj", "node_modules")
 
     /** The copy's folder, as the build put it on the tests' class path. */
     val copy: File get() = File(CasesSharedWithCloyd::class.java.getResource(FOLDER)!!.toURI())

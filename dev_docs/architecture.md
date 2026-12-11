@@ -18,10 +18,11 @@ that the reworked terminal honours. It gives two filters:
   name, from each word the most words that are; two words or more that end a namespace's name link as the namespace;
   a word alone links from two letters (`SymbolReferences`). Names inside a path or URL are skipped (`PathSpans`), so
   a path segment isn't relinked. Cloyd's chat links names the same way, and its specifications and the unit tests share
-  their cases: JSON files whose original is Cloyd's, in `~/.claude` at
-  `src/Surfaces/Gui/Cloyt.Gui.Specifications/Links/CasesSharedWithTheSymbolLinker`. `src/test/resources/dev/magnus/csl/cases-shared-with-cloyd`
-  holds a copy, and `CasesSharedWithCloydTest` fails while it differs, or while the original's folder isn't where it
-  looks, where Cloyd's checkout is. A case is changed in
+  their cases: JSON files whose original is Cloyd's, in Cloyt's checkout, `C:\Dev\Cloyt`, in the one folder named
+  `CasesSharedWithTheSymbolLinker`, found by that name as the folders above it are renamed: now
+  `src/Surfaces/Gui/Cloyt.Gui.Specifications/Links`. `src/test/resources/dev/magnus/csl/cases-shared-with-cloyd`
+  holds a copy, and `CasesSharedWithCloydTest` fails while it differs, or while Cloyt's checkout hasn't exactly one
+  folder of that name, where Cloyt's checkout is. A case is changed in
   Cloyd's, by the tooling owner's leave, and copied here.
 - **`FileLinkFilter`** links a path whose every segment lines up with the end of a real solution file's path
   (`SolutionFileIndex`), with an optional `:line` or `:start-end`. Its links are underlined from the moment they're

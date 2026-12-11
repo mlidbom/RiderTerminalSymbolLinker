@@ -6,7 +6,7 @@ using Xunit;
 
 namespace RiderTerminalSymbolLinker.Specifications.ClaudeSessions;
 
-// Claude Sessions' local API, as Cloyd uses it when Magnus clicks a link in its chat (~/.claude/dev_docs/cloyd/
+// Claude Sessions' local API, as Cloyd uses it when Magnus clicks a link in its chat (C:/Dev/Cloyt/dev_docs/cloyd/
 // cloyd-as-a-dotnet-application.md, "Clickable file paths and C# symbols"): opening a file in an editor of a project's
 // window, at a line and a column.
 

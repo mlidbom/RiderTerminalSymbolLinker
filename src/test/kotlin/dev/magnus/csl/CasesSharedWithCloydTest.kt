@@ -1,30 +1,32 @@
 package dev.magnus.csl
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
  * Whether the cases shared with Cloyd's specifications ([CasesSharedWithCloyd]) are a true copy of Cloyd's, the
- * original, where Cloyd's checkout is: on Magnus's machine, not in CI, where it's skipped. A change to the cases is
- * made to Cloyd's, in `~/.claude`, and copied here.
+ * original, where Cloyt's checkout is: on Magnus's machine, not in CI, where it's skipped. A change to the cases is
+ * made to Cloyd's, in Cloyt's checkout, and copied here.
  */
 class CasesSharedWithCloydTest {
 
     @Test
     fun `the copy has Cloyd's files, as they are`() {
-        assumeTrue(CasesSharedWithCloyd.isCloydsCheckoutHere, "No Cloyd's checkout here, to compare the copy with")
-        assertTrue(
-            CasesSharedWithCloyd.CLOYDS_FOLDER.isDirectory,
-            "Cloyd's checkout has no folder of the original cases at ${CasesSharedWithCloyd.CLOYDS_FOLDER}: " +
-                "find where the tooling moved it, and point CasesSharedWithCloyd.CLOYDS_FOLDER there",
-        )
+        assumeTrue(CasesSharedWithCloyd.isCloytsCheckoutHere, "No Cloyt's checkout here, to compare the copy with")
+        val originals = CasesSharedWithCloyd.originalsFolders
         assertEquals(
-            textsIn(CasesSharedWithCloyd.CLOYDS_FOLDER),
+            1,
+            originals.size,
+            "Cloyt's checkout, ${CasesSharedWithCloyd.CLOYTS_CHECKOUT}, should have one folder of the original cases, " +
+                "named ${CasesSharedWithCloyd.ORIGINALS_FOLDER_NAME}, and has ${originals.size}: $originals",
+        )
+        val original = originals.single()
+        assertEquals(
+            textsIn(original),
             textsIn(CasesSharedWithCloyd.copy),
-            "The copy of the cases differs from Cloyd's, the original, in ${CasesSharedWithCloyd.CLOYDS_FOLDER}: copy them over",
+            "The copy of the cases differs from Cloyd's, the original, in $original: copy them over",
         )
     }
 

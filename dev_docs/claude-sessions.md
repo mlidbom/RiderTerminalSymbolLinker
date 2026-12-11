@@ -2,7 +2,7 @@
 
 Claude Sessions (plugin id `dev.magnus.claudesessions`, Kotlin package `dev.magnus.claudesessions`, Gradle project
 `ClaudeSessions/`) runs `Cloyd.exe --project` when a project opens,
-and Cloyd, the .NET application beside the IDEs (`~/.claude/dev_docs/cloyd/cloyd-as-a-dotnet-application.md`), shows the project's window. It
+and Cloyd, the .NET application beside the IDEs (`C:/Dev/Cloyt/dev_docs/cloyd/cloyd-as-a-dotnet-application.md`), shows the project's window. It
 also has the IDE's local API, which Cloyd uses to open files and the hub uses to restart the IDE, and puts each
 project window back on its virtual desktop after a restart. It runs in any JetBrains IDE: it uses only the platform and
 its JNA. Magnus asked for it on 2026-11-17: shutting down 3-8 IDEs with 1-4 Claude sessions each, and starting them all
@@ -57,10 +57,10 @@ Cloyd opens files and locates windows through this API. The hub uses it to resta
   `%LOCALAPPDATA%\ClaudeSessions\ides\<the IDE's process id>.json`, `{"protocol": 1, "processId": …, "port": …,
   "token": …}`, and deletes the file as the API stops.
 - **`GET /windows`** and **`POST /restart`,** for the tooling owner's tool for restarting Rider
-  (`~/.claude/dev_docs/restarting-the-ides.md`), agreed with it on 2026-11-19. `GET /windows`: each project window's
+  (`C:/Dev/Cloyt/dev_docs/restarting-the-ides.md`), agreed with it on 2026-11-19. `GET /windows`: each project window's
   folder, title, native handle (`HWND`), and its virtual desktop's GUID. The hub tells whether a Rider window is in
   front from Windows' foreground window itself (the tooling's fd212d6). Cloyd asks it every 2 s for each of its
-  project windows, which keeps to its IDE window's desktop (`~/.claude/dev_docs/cloyd/cloyd-as-a-dotnet-application.md`). `POST /restart` `{"why", "askedBy",
+  project windows, which keeps to its IDE window's desktop (`C:/Dev/Cloyt/dev_docs/cloyd/cloyd-as-a-dotnet-application.md`). `POST /restart` `{"why", "askedBy",
   "beforeItStartsAgain"}`: 202, then `ApplicationEx.restart(SAVE | EXIT_CONFIRMED, beforeItStartsAgain)`, as
   `restart(exitConfirmed = true)` does with no command; 409 while a modal dialog is open; one that exits already goes
   on exiting (`Application.isExitInProgress` is internal API, which the verifier refuses). Rider may still ask on the
@@ -79,7 +79,7 @@ Cloyd opens files and locates windows through this API. The hub uses it to resta
   The new announcement comes once the first project has opened. Rider restarts its launcher without the arguments it
   started with (`Restarter.restartOnWindows`), and reopens every solution it had open, each in its window, as "Reopen
   projects on startup" is on by default: a specification checks it with three.
-- **`POST /files/open`,** for a click on a link to code in Cloyd's chat (`~/.claude/dev_docs/cloyd/cloyd-as-a-dotnet-application.md`,
+- **`POST /files/open`,** for a click on a link to code in Cloyd's chat (`C:/Dev/Cloyt/dev_docs/cloyd/cloyd-as-a-dotnet-application.md`,
   "Clickable file paths and C# symbols"), agreed with Magnus's plan of 2026-11-26: `{"project", "file", "line",
   "column"}`, the line and column from 1 and either left out, with the token. It opens the file in an editor of that
   project's window, `OpenFileDescriptor(...).navigate(true)`, and answers 200 with `{"window": <its HWND>}`, which Cloyd

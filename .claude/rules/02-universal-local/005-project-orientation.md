@@ -13,8 +13,8 @@ Two JetBrains plugins, in Kotlin, each a Gradle project of its own:
 IntelliJ IDEA holds the plugins' Gradle projects, for `idea`.
 
 **Cloyd,** the .NET application in Avalonia whose window beside each IDE shows the project's sessions, and which Claude
-Sessions runs, was developed here until 2026-11-23. It is the Claude tooling's now, in `~/.claude`: its code under
-`src/Surfaces/Gui`, the program in `Cloyt.Gui`, its documents in `~/.claude/dev_docs/cloyd/`, its history carried over, and its sessions moved there.
+Sessions runs, was developed here until 2026-11-23. It is Cloyt's now, in `C:\Dev\Cloyt`: its code under
+`src/Surfaces/Gui`, the program in `Cloyt.Gui`, its documents in `C:/Dev/Cloyt/dev_docs/cloyd/`, its history carried over, and its sessions moved there.
 `~/.claude`'s `src/publish.ps1` installs it into `%LOCALAPPDATA%\Cloyd\bin`, which Claude Sessions runs. The sandbox Rider runs a stand-in that records its arguments. A change to what Claude Sessions asks of Cloyd is made in both, together.
 
 The documents:
@@ -22,7 +22,7 @@ The documents:
 - **`dev_docs/architecture.md`:** how the symbol linker links and resolves, where the symbols come from, and the MCP
   tools' and plugin.xml's traps. Read it before changing the symbol linker's code.
 - **`dev_docs/claude-sessions.md`:** how Claude Sessions has Cloyd show each project, and the IDE’s local API. Read it before changing Claude Sessions' code.
-- **`~/.claude/dev_docs/cloyd/cloyd-as-a-dotnet-application.md`:** Magnus's direction since 2026-11-20, Cloyd as a .NET
+- **`C:/Dev/Cloyt/dev_docs/cloyd/cloyd-as-a-dotnet-application.md`:** Magnus's direction since 2026-11-20, Cloyd as a .NET
   application beside the IDEs with the plugin shrunk to what needs the IDE, and Cloyd as it's built. Read it before new
   work on Claude Sessions.
 - **`dev_docs/development-environment.md`:** building, the sandbox Rider, the observation channels, the specifications,

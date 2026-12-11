@@ -3,13 +3,14 @@ using RiderTerminalSymbolLinker.DevelopmentTools.Processes;
 namespace RiderTerminalSymbolLinker.DevelopmentTools.Riders;
 
 /// <summary>
-///   The Claude tooling's command line, <c>ClaudeTooling.exe</c> in <c>~/.claude/bin</c>, which Magnus's aigents and
-///   tools ask the tooling through. Its <c>ides</c> commands are in <c>~/.claude/dev_docs/restarting-the-ides.md</c>.
+///   The Claude tooling's command line, <c>ClaudeTooling.exe</c>, which Magnus's aigents and tools ask the tooling
+///   through. Run by its bare name, found on the PATH, where Cloyt's installation puts its programs. Its <c>ides</c>
+///   commands are in <c>C:/Dev/Cloyt/dev_docs/restarting-the-ides.md</c>.
 /// </summary>
 /// <remarks>review-naming: ClaudeToolingsCommandLine, for what HubsLocalApi was to this repository.</remarks>
 static class ClaudeToolingsCommandLine
 {
-   static string Executable => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "bin", "ClaudeTooling.exe");
+   const string Executable = "ClaudeTooling.exe";
 
    /// <summary>
    ///   Has the Claude tooling restart <paramref name="ides"/>, as Magnus asks himself, so with no prompt of his

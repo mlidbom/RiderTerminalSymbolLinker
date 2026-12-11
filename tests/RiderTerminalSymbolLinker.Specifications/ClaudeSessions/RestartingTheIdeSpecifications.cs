@@ -7,7 +7,7 @@ using Xunit;
 
 namespace RiderTerminalSymbolLinker.Specifications.ClaudeSessions;
 
-// Claude Sessions' local API, as the tool for restarting Rider uses it (~/.claude/dev_docs/restarting-the-ides.md): the
+// Claude Sessions' local API, as the tool for restarting Rider uses it (C:/Dev/Cloyt/dev_docs/restarting-the-ides.md): the
 // windows of the IDE's projects, and the IDE restarting itself when asked.
 
 public class When_a_tool_asks_the_ide_to_restart(When_a_tool_asks_the_ide_to_restart.Story story) : IClassFixture<When_a_tool_asks_the_ide_to_restart.Story>
