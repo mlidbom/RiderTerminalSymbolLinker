@@ -19,7 +19,7 @@ class ProjectWindowInCloyd(private val project: Project) {
      */
     fun show(why: WhyTheWindowIsAskedFor) {
         val folder = Path.of(project.basePath ?: error("The project ${project.name} has no folder for Cloyd to show."))
-        val outcome = CloydCommand(CloydsFolder.ofTheIdesEnvironment()).showTheWindowOf(folder, why)
+        val outcome = CloydCommand(CloytUisProgram.ofTheIdesEnvironment()).showTheWindowOf(folder, why)
         thisLogger().info("Cloyd, asked to show $folder as ${why.inTheRequest}: ${outcome.description}")
         if (outcome != CloydCommandOutcome.Shown)
             ClaudeSessionsNotifications.tell(project, "Cloyd doesn't show the project's Claude Code sessions", outcome.description, NotificationType.WARNING)

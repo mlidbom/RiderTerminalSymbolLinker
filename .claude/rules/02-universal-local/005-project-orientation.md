@@ -15,7 +15,7 @@ IntelliJ IDEA holds the plugins' Gradle projects, for `idea`.
 **Cloyd,** the .NET application in Avalonia whose window beside each IDE shows the project's sessions, and which Claude
 Sessions runs, was developed here until 2026-11-23. It is Cloyt's now, in `C:\Dev\Cloyt`: its code under
 `src/Surfaces/Gui`, the program in `Cloyt.Gui`, its documents in `C:/Dev/Cloyt/dev_docs/cloyd/`, its history carried over, and its sessions moved there.
-`~/.claude`'s `src/publish.ps1` installs it into `%LOCALAPPDATA%\Cloyd\bin`, which Claude Sessions runs. The sandbox Rider runs a stand-in that records its arguments. A change to what Claude Sessions asks of Cloyd is made in both, together.
+Cloyt's `src/publish.ps1` installs it into `%LOCALAPPDATA%\Cloyt\bin\ui`, whose `cloyt-ui.exe` Claude Sessions runs. The sandbox Rider runs a stand-in that records its arguments. A change to what Claude Sessions asks of Cloyd is made in both, together.
 
 The documents:
 

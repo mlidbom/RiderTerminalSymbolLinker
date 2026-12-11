@@ -1,7 +1,7 @@
 package dev.magnus.claudesessions.cloyd
 
 /**
- * Why Claude Sessions asks Cloyd for a project's window, which it tells Cloyd with `Cloyd.exe --project <folder>
+ * Why Claude Sessions asks Cloyd for a project's window, which it tells Cloyd with `cloyt-ui.exe --project <folder>
  * --because <why>`: Cloyd's log tells it, and while Cloyd's Projects Dashboard is open, Cloyd opens no window
  * [IDE_OPENED_THE_PROJECT] asks for, since the dashboard shows the project. A Cloyd from before 2026-11-24 ignores it.
  *

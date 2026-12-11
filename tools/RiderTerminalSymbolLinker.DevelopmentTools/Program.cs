@@ -48,8 +48,8 @@ static class Program
                                                       of every installed IDE it runs in: the symbol linker in Rider, Claude
                                                       Sessions in Rider, IntelliJ IDEA and PyCharm. Says for each whether it
                                                       reloads it when he next switches to its window, or needs a restart.
-                                                      Cloyd, which Claude Sessions runs, is deployed from ~/.claude since
-                                                      2026-11-23: its src/publish.ps1 installs it in %LOCALAPPDATA%\Cloyd\bin
+                                                      Cloyd, which Claude Sessions runs, is deployed from Cloyt's repository,
+                                                      C:\Dev\Cloyt: its src/publish.ps1 installs it in %LOCALAPPDATA%\Cloyt\bin\ui
                           everyday deploy --dry-run   Builds the plugins and says what deploying them would do,
                                                       changing nothing: a line marked RESTART takes his go-ahead
                           everyday deploy --into-running-ides

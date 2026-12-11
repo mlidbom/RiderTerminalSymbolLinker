@@ -52,8 +52,9 @@ JetBrains platform’s APIs, shared by those IDEs.
   and description, which the changelog edits).
   Once, right after the sandbox started, a replaced jar wasn't noticed, nor any change after it, until a restart
   (2026-11-17): not seen since, and not understood.
-- **The Cloyd command:** `CLOYD_FOLDER` points at `stand-in-for-cloyd` under the sandbox folder. Its
-  `bin/Cloyd.exe` records the arguments Claude Sessions passes when a project opens or Magnus asks to show it.
+- **The Cloyd command:** `CLOYT_UI_PROGRAM_FOLDER` points at `stand-in-for-cloyd` under the sandbox folder. Its
+  `cloyt-ui.exe` records the arguments Claude Sessions passes when a project opens or Magnus asks to show it, in
+  `requests` beside it.
 - **JVM options of its own:** `rider64.exe.vmoptions` in the sandbox's folder, which `RIDER_VM_OPTIONS` names, holds
   `-Xmx2048m`, the installation's default heap. Without it, Rider's launcher reads the everyday Riders'
   `%APPDATA%\JetBrains\Rider2026.3\rider64.exe.vmoptions` wherever `idea.config.path` points, and the sandbox ran with

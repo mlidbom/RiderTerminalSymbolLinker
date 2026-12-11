@@ -471,7 +471,7 @@ public sealed class SandboxRider
    void TakeTheSandboxsEnvironment()
    {
       Environment.SetEnvironmentVariable("CLAUDE_SESSIONS_LOCAL_API_FOLDER", LocalApiAnnouncementsFolder);
-      Environment.SetEnvironmentVariable("CLOYD_FOLDER", CloydCommand.Folder);
+      Environment.SetEnvironmentVariable(StandInForCloyd.VariableNamingItsFolder, CloydCommand.Folder);
       // The sandbox is in the user's home folder, which is a git repository: without a ceiling, git takes the solutions in
       // the sandbox for part of it.
       Environment.SetEnvironmentVariable("GIT_CEILING_DIRECTORIES", _root);
@@ -544,7 +544,10 @@ public sealed class SandboxRider
    /// <summary>Records <paramref name="process"/> in <see cref="ProcessFile"/> as the sandbox's, by its id and its start, as Windows reuses ids.</summary>
    void Record(Process process, string? cloydFolder) => File.WriteAllText(ProcessFile, $"{process.Id};{process.StartTime.Ticks};{cloydFolder}");
 
-   /// <summary>A restart inherits CLOYD_FOLDER. Older sandbox launchers recorded only the process id and start time.</summary>
+   /// <summary>
+   ///   A restart inherits <see cref="StandInForCloyd.VariableNamingItsFolder"/>. Older sandbox launchers recorded only the
+   ///   process id and start time.
+   /// </summary>
    string? RecordedCloydFolder => File.Exists(ProcessFile) ? File.ReadAllText(ProcessFile).Split(';', 3).ElementAtOrDefault(2) : null;
 
    /// <summary>The sandbox's windows apart from its splash screen.</summary>

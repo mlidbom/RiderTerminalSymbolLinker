@@ -1,7 +1,7 @@
 # How Claude Sessions works
 
 Claude Sessions (plugin id `dev.magnus.claudesessions`, Kotlin package `dev.magnus.claudesessions`, Gradle project
-`ClaudeSessions/`) runs `Cloyd.exe --project` when a project opens,
+`ClaudeSessions/`) runs `cloyt-ui.exe --project` when a project opens,
 and Cloyd, the .NET application beside the IDEs (`C:/Dev/Cloyt/dev_docs/cloyd/cloyd-as-a-dotnet-application.md`), shows the project's window. It
 also has the IDE's local API, which Cloyd uses to open files and the hub uses to restart the IDE, and puts each
 project window back on its virtual desktop after a restart. It runs in any JetBrains IDE: it uses only the platform and
@@ -27,7 +27,7 @@ Its packages, below `dev.magnus.claudesessions`, which holds what it tells the u
 ## Showing each project in Cloyd
 
 - **`ShowTheProjectInCloyd`,** a project activity, has Cloyd show the project's window (`ProjectWindowInCloyd`) as each
-  project opens, and again as the plugin reloads, which runs the startup again: it runs `Cloyd.exe --project <the
+  project opens, and again as the plugin reloads, which runs the startup again: it runs `cloyt-ui.exe --project <the
   project's folder> --because ideOpenedTheProject` (`CloydCommand`). It logs what came of it to `idea.log`; when Cloyd
   isn't installed, the command fails, or it doesn't end within 2 minutes, a notification says why.
 - **Why it asks** (`WhyTheWindowIsAskedFor`, since 2026-11-24): `--because` tells Cloyd, whose log, `cloyd.log` in
@@ -39,8 +39,10 @@ Its packages, below `dev.magnus.claudesessions`, which holds what it tells the u
   or closed, which opens even while the dashboard is open. A window on
   another virtual desktop stays there, as Cloyd's `--project` leaves it. Specified in the sandbox through the
   observation channel's `POST /actions/perform`, which performs an action as the user would.
-- **Where Cloyd is:** `bin\Cloyd.exe` in Cloyd's folder (`CloydsFolder`): `%LOCALAPPDATA%\Cloyd`, or the folder
-  `CLOYD_FOLDER` names, as the sandbox Rider's environment does. `~/.claude`'s `src/publish.ps1` installs it there.
+- **Where Cloyd is:** its program, `cloyt-ui.exe` (`CloytUisProgram`), is in `%LOCALAPPDATA%\Cloyt\bin\ui`, or in the
+  folder `CLOYT_UI_PROGRAM_FOLDER` names, as the sandbox Rider's environment does. Cloyt's `src/publish.ps1`, in
+  `C:\Dev\Cloyt`, installs it there. The variable is the plugin's own: Cloyt's programs know their installation from
+  where they run, and Cloyt's `CLOYT_UI_FOLDER` names the UI's data, which the plugin doesn't read.
 - **The command** finds the Cloyd application, or starts it outside the IDE's job, and exits once the project's window
   shows: in 0.16 s when the application runs, 0.84 s when it starts it. It inherits the IDE's environment, and the
   application it starts inherits the command's. Its output goes to a file, not a pipe, so that a command that hangs

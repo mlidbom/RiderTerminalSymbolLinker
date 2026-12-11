@@ -22,6 +22,10 @@ All notable changes to Claude Sessions are documented here. The format follows
   shown. It now records them as the IDE starts closing, while they still show.
 
 ### Changed
+- **Cloyd is run as Cloyt's UI, where Cloyt installs it.** Claude Sessions runs `cloyt-ui.exe` in
+  `%LOCALAPPDATA%\Cloyt\bin\ui`, where Cloyt's switch to its new names moved it, not `Cloyd.exe` in
+  `%LOCALAPPDATA%\Cloyd\bin`. A Cloyd installed only in the old place no longer shows the projects, and the notification
+  says that Cloyd isn't installed.
 - **While Cloyd's Projects Dashboard is open, opening a project opens no Cloyd window.** Claude Sessions now tells
   Cloyd why it asks for the project's window: because the project opened, or because you chose Show the Project in
   Cloyd. While the dashboard is open, Cloyd shows the project there and leaves its window closed. Show the Project in
