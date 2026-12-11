@@ -6,19 +6,19 @@ using RiderTerminalSymbolLinker.DevelopmentTools.Plugin;
 namespace RiderTerminalSymbolLinker.DevelopmentTools.Riders;
 
 /// <summary>
-///   A deploy that has the Claude tooling restart Magnus's IDEs that run, and puts the build in each while it's
+///   A deploy that has Cloyt restart Magnus's IDEs that run, and puts the build in each while it's
 ///   down: for a build that changes what a plugin registers, which a running IDE can't take. Magnus, 2026-11-20: "I
 ///   greenlight, you install and restart. My IDEs come back just as they were on the same desktops."
 /// </summary>
 /// <remarks>
-///   The Claude tooling restarts the IDEs (<see cref="ClaudeToolingsCommandLine.RestartTheIdesAsMagnusAsks"/>), as
+///   Cloyt restarts the IDEs (<see cref="ClaudeToolingsCommandLine.RestartTheIdesAsMagnusAsks"/>), as
 ///   Magnus asks himself, so with no prompt of his, and tells the agents while they're down. Each IDE's Claude Sessions restarts it running <see cref="IntoTheIdesThatClosed"/> once
 ///   the IDE has exited, before it starts it again (its <c>RestartRunningACommand</c>), as the IDE's restarter: it takes the builds
 ///   <see cref="Stage"/> put aside, as the working tree may build on meanwhile, and the copy of these tools it runs
 ///   from. The sessions run on in their session hosts, the tabs attach to them again, and each window goes back to its
 ///   virtual desktop.<br/>
 ///   Several IDEs restart at once, each restarter running the deploy as its IDE exits, so the deploys take turns, and
-///   each puts the builds into every IDE that doesn't run: into its own, and into one the tooling doesn't restart as it
+///   each puts the builds into every IDE that doesn't run: into its own, and into one Cloyt doesn't restart as it
 ///   doesn't run.
 /// </remarks>
 static class DeployRestartingTheIdes
@@ -35,7 +35,7 @@ static class DeployRestartingTheIdes
    static string Log => Path.Combine(DevelopmentFolder, "deploys-restarting-the-ides.log");
 
    /// <summary>
-   ///   Builds the plugins, puts the builds into each IDE that doesn't run, and has the Claude tooling restart those that
+   ///   Builds the plugins, puts the builds into each IDE that doesn't run, and has Cloyt restart those that
    ///   run and don't have them, putting them in as they're down. Prints each step, the restart's progress and outcome,
    ///   and what the restarters' deploys did, on the console.
    /// </summary>
@@ -51,7 +51,7 @@ static class DeployRestartingTheIdes
       }
 
       var logWrittenBefore = File.Exists(Log) ? new FileInfo(Log).Length : 0;
-      Console.WriteLine($"The Claude tooling restarts {string.Join(" and ", toRestart)}, and the build goes into each while it's down.");
+      Console.WriteLine($"Cloyt restarts {string.Join(" and ", toRestart)}, and the build goes into each while it's down.");
       try
       {
          ClaudeToolingsCommandLine.RestartTheIdesAsMagnusAsks("Claude Sessions or the symbol linker has a new build, which goes in while the IDE is down",

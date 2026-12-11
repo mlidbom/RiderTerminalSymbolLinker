@@ -39,21 +39,21 @@ import java.util.concurrent.Executors
  *    plugin's update, without asking the user to confirm it. It answers 202 once the restart is on its way, or 409 with
  *    `{"error": <why not>}` when a modal dialog is open. The IDE may still ask on the way, as whether to end the
  *    processes that run, and the user may cancel it. Each project's window goes back to its virtual desktop once the
- *    project has opened again, as after every restart ([DesktopsThroughARestart]). The hub's restart of the IDEs asks,
- *    which the tooling owner builds (`C:/Dev/Cloyt/dev_docs/restarting-the-ides.md`).
+ *    project has opened again, as after every restart ([DesktopsThroughARestart]). Cloyt's hub asks, in its restart
+ *    of the IDEs (`C:/Dev/Cloyt/dev_docs/restarting-the-ides.md`).
  *    `beforeItStartsAgain` runs once the IDE has exited, and the IDE starts again once it has ended, as the IDE's updater
  *    applies a patch ([RestartRunningACommand]): the development tools put a build of a plugin in so, which a running
  *    IDE couldn't take.
  *  - `POST /files/open` with `{"project": <the project's folder>, "file": <a file's full path>, "line": <from 1, or left
  *    out>, "column": <from 1, or left out>, "focus": <false to open it in the background, or left out>}`, and the
  *    announcement's token: opens the file in an editor of that project's window, at the line and column, with the IDE's
- *    focus in it unless `focus` is false, as a click on a link in Cloyd's chat asks, a Ctrl+click in its picker in the
+ *    focus in it unless `focus` is false, as a click on a link in Cloyt's chat asks, a Ctrl+click in its picker in the
  *    background.
  *    The file may be outside the project, as a worktree's is. It answers 200 with `{"window": <the window's native
  *    handle>}`, which the asker brings forward itself: the IDE may not take the foreground from it. 404 with
  *    `{"error": <why>}` when no window of the IDE shows the project, or no file is at the path.
  *  - `GET /files/opened?project=<the project's folder>`: the full paths of the files open in the editors of that
- *    project's window, `{"files": [...]}`, which Cloyd's picker marks as open. 404 when no window shows the project.
+ *    project's window, `{"files": [...]}`, which Cloyt's picker marks as open. 404 when no window shows the project.
  *
  * Any process on the machine can reach a loopback port, so a request that changes something, as `POST /restart` does,
  * must carry the announcement's token, `Authorization: Bearer <token>`, new at each start of the IDE; it's answered 401

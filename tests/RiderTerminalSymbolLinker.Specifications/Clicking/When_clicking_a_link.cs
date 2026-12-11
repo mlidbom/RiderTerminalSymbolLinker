@@ -119,7 +119,7 @@ public class When_clicking_a_link(TheSandboxWithTheFixtureSolution sandbox)
       [XF] public void the_picker_has_a_row_for_each_type_by_its_namespace_qualified_name() =>
          Outcome.PickerRows.Must().SequenceEqual(["record Geometry.Layout.Bounds  —  Bounds.cs:4", "record Geometry.Shapes.Bounds  —  Bounds.cs:4"]);
 
-      /// <summary>Centred in the window, it showed far from the link, as Cloyd's picker did (Magnus, 2026-11-26).</summary>
+      /// <summary>Centred in the window, it showed far from the link, as Cloyt's picker did (Magnus, 2026-11-26).</summary>
       [XF] public void the_picker_opens_where_the_link_was_clicked() => Outcome.PickerLocation.Must().Be(Outcome.ClickedAt);
 
       public virtual void Dispose() => Sandbox.ClosePicker();

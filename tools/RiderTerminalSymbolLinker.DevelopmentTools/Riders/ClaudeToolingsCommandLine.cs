@@ -3,7 +3,7 @@ using RiderTerminalSymbolLinker.DevelopmentTools.Processes;
 namespace RiderTerminalSymbolLinker.DevelopmentTools.Riders;
 
 /// <summary>
-///   The Claude tooling's command line, <c>ClaudeTooling.exe</c>, which Magnus's aigents and tools ask the tooling
+///   Cloyt's command line, <c>ClaudeTooling.exe</c>, which Magnus's aigents and tools ask Cloyt
 ///   through. Run by its bare name, found on the PATH, where Cloyt's installation puts its programs. Its <c>ides</c>
 ///   commands are in <c>C:/Dev/Cloyt/dev_docs/restarting-the-ides.md</c>.
 /// </summary>
@@ -13,7 +13,7 @@ static class ClaudeToolingsCommandLine
    const string Executable = "ClaudeTooling.exe";
 
    /// <summary>
-   ///   Has the Claude tooling restart <paramref name="ides"/>, as Magnus asks himself, so with no prompt of his
+   ///   Has Cloyt restart <paramref name="ides"/>, as Magnus asks himself, so with no prompt of his
    ///   (<c>ides restart --magnus-asked</c>), and waits until each is back, its steps and its outcome printed on this
    ///   process's console. Each IDE's restarter runs <paramref name="beforeItStartsAgain"/>, a program and its
    ///   arguments, once the IDE has exited, before it starts it again. A restart under way is joined. Throws when the

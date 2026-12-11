@@ -72,10 +72,10 @@ public sealed class SandboxRider
       _plugins = new GradleSandbox();
       _everyday = new EverydayRider(rider);
       _mcpTools = new McpToolsBuilds(Path.Combine(_root, "mcp-tools"));
-      CloydCommand = new StandInForCloyd(Path.Combine(_root, "stand-in-for-cloyd"));
+      CloytUiCommand = new StandInForCloytUi(Path.Combine(_root, "stand-in-for-cloyt-ui"));
    }
 
-   public StandInForCloyd CloydCommand { get; }
+   public StandInForCloytUi CloytUiCommand { get; }
 
    /// <summary>
    ///   Where the sandbox's Claude Sessions announces its local API to other tools, and finds other IDEs' announcements:
@@ -92,7 +92,7 @@ public sealed class SandboxRider
    string ProcessFile => Path.Combine(_root, "running-process.txt");
    string PluginsFolder => Path.Combine(_root, "plugins");
    string McpPluginFolder => Path.Combine(PluginsFolder, GradleSandbox.McpPluginFolderName);
-   bool RunsThisStandIn => RecordedCloydFolder == CloydCommand.Folder && CloydCommand.HasThisBuild;
+   bool RunsThisStandIn => RecordedCloytUiFolder == CloytUiCommand.Folder && CloytUiCommand.HasThisBuild;
 
    bool HasEveryPlugin => OurPlugin.All.All(it => Directory.Exists(Path.Combine(PluginsFolder, it.Name))) && Directory.Exists(McpPluginFolder);
 
@@ -164,7 +164,7 @@ public sealed class SandboxRider
 
    /// <summary>Why the running sandbox can't take this install without a restart, or null when it can.</summary>
    string? WhyTheRunningSandboxMustRestart(string mcpPlugin) =>
-      !RunsThisStandIn ? "the running sandbox uses a different Cloyd command"
+      !RunsThisStandIn ? "the running sandbox uses a different stand-in for Cloyt's UI"
     : !FolderMirror.HoldTheSame(mcpPlugin, McpPluginFolder) ? "a running Rider can't reload the MCP's plugin"
     : File.Exists(FixtureCopiedFromFile) && File.ReadAllText(FixtureCopiedFromFile) != TheFixtureSolutionsFingerprint() ? "the fixture solution changed, and a fresh copy of it opens when the sandbox starts"
     : null;
@@ -214,7 +214,7 @@ public sealed class SandboxRider
       if(!IsRunning)
       {
          if(!HasEveryPlugin) Install();
-         CloydCommand.InstallForStartup();
+         CloytUiCommand.InstallForStartup();
          if(solution is null)
          {
             CopyTheFixtureSolution();
@@ -225,7 +225,7 @@ public sealed class SandboxRider
          WriteTheFoldersFile();
          WriteTheJvmOptionsFile();
          var process = Launch(solution);
-         Record(process, CloydCommand.Folder);
+         Record(process, CloytUiCommand.Folder);
       } else if(solution is not null)
       {
          Launch(solution); // A second launch hands the solution to the running sandbox and exits.
@@ -294,7 +294,7 @@ public sealed class SandboxRider
       Process? restarted = null;
       WaitUntil(() => (restarted = TheRiderThatAnnouncedClaudeSessionsLocalApi(startedAfter: askedAbout)) is not null, HowLongStartingMayTake, "the restarted sandbox Rider to announce Claude Sessions' local API");
       var announced = restarted!;
-      Record(announced, RecordedCloydFolder);
+      Record(announced, RecordedCloytUiFolder);
       WaitUntil(() => FramesOf(announced).Count > 0, HowLongStartingMayTake, "the restarted sandbox Rider to show a window");
       WaitUntil(() => TheMcpServerHasIndexed(solution), HowLongStartingMayTake, $"the MCP server on port {McpPort} to answer with {solution} loaded and indexed");
       PlaceWindows();
@@ -471,7 +471,7 @@ public sealed class SandboxRider
    void TakeTheSandboxsEnvironment()
    {
       Environment.SetEnvironmentVariable("CLAUDE_SESSIONS_LOCAL_API_FOLDER", LocalApiAnnouncementsFolder);
-      Environment.SetEnvironmentVariable(StandInForCloyd.VariableNamingItsFolder, CloydCommand.Folder);
+      Environment.SetEnvironmentVariable(StandInForCloytUi.VariableNamingItsFolder, CloytUiCommand.Folder);
       // The sandbox is in the user's home folder, which is a git repository: without a ceiling, git takes the solutions in
       // the sandbox for part of it.
       Environment.SetEnvironmentVariable("GIT_CEILING_DIRECTORIES", _root);
@@ -528,7 +528,7 @@ public sealed class SandboxRider
    {
       if(TheRecordedProcess() is {} recorded) return recorded;
       if(TheRiderThatAnnouncedClaudeSessionsLocalApi(startedAfter: DateTime.MinValue) is not {} announced) return null;
-      Record(announced, RecordedCloydFolder);
+      Record(announced, RecordedCloytUiFolder);
       return announced;
    }
 
@@ -542,13 +542,13 @@ public sealed class SandboxRider
    }
 
    /// <summary>Records <paramref name="process"/> in <see cref="ProcessFile"/> as the sandbox's, by its id and its start, as Windows reuses ids.</summary>
-   void Record(Process process, string? cloydFolder) => File.WriteAllText(ProcessFile, $"{process.Id};{process.StartTime.Ticks};{cloydFolder}");
+   void Record(Process process, string? cloytUiFolder) => File.WriteAllText(ProcessFile, $"{process.Id};{process.StartTime.Ticks};{cloytUiFolder}");
 
    /// <summary>
-   ///   A restart inherits <see cref="StandInForCloyd.VariableNamingItsFolder"/>. Older sandbox launchers recorded only the
+   ///   A restart inherits <see cref="StandInForCloytUi.VariableNamingItsFolder"/>. Older sandbox launchers recorded only the
    ///   process id and start time.
    /// </summary>
-   string? RecordedCloydFolder => File.Exists(ProcessFile) ? File.ReadAllText(ProcessFile).Split(';', 3).ElementAtOrDefault(2) : null;
+   string? RecordedCloytUiFolder => File.Exists(ProcessFile) ? File.ReadAllText(ProcessFile).Split(';', 3).ElementAtOrDefault(2) : null;
 
    /// <summary>The sandbox's windows apart from its splash screen.</summary>
    static IReadOnlyList<TopLevelWindow> FramesOf(Process process) =>

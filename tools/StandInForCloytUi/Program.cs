@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace StandInForCloyd
+namespace StandInForCloytUi
 {
    /// <summary>
    ///   Records one invocation of the sandbox Rider’s cloyt-ui.exe for the plugin specifications, in <c>requests</c>

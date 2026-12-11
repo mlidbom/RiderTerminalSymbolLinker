@@ -15,7 +15,7 @@ public sealed class ClaudeSessionsInTheSandbox
 
    readonly SandboxRider _sandbox = new(RiderInstallation.OfThisUser());
 
-   /// <summary>The fixture solution's folder in the sandbox: its project's folder, as the IDE and Cloyd name it.</summary>
+   /// <summary>The fixture solution's folder in the sandbox: its project's folder, as the IDE and Cloyt name it.</summary>
    public string ProjectFolder => Path.GetDirectoryName(_sandbox.FixtureSolution)!;
 
    /// <summary>The process the sandbox Rider runs as.</summary>
@@ -44,12 +44,12 @@ public sealed class ClaudeSessionsInTheSandbox
       }
    }
 
-   /// <summary>Performs Tools &gt; Show the Project in Cloyd, as the user would in the open project.</summary>
-   public void AskToShowTheProjectInCloyd() =>
-      _sandbox.ClaudeSessionsObservation.Perform(ClaudeSessionsObservationChannel.ShowTheProjectInCloyd);
+   /// <summary>Performs Tools &gt; Show the Project in Cloyt, as the user would in the open project.</summary>
+   public void AskToShowTheProjectInCloyt() =>
+      _sandbox.ClaudeSessionsObservation.Perform(ClaudeSessionsObservationChannel.ShowTheProjectInCloyt);
 
    /// <summary>Captures subsequent invocations, including a project reopening while Rider restarts.</summary>
-   public RecordedCloydCommands RecordCloydCommands() => new(_sandbox.CloydCommand.RecordedArgumentsFolder);
+   public RecordedCloytUiCommands RecordCloytUiCommands() => new(_sandbox.CloytUiCommand.RecordedArgumentsFolder);
 
    /// <summary>
    ///   The file in which the sandbox Rider's Claude Sessions announces its local API to other tools on the machine:

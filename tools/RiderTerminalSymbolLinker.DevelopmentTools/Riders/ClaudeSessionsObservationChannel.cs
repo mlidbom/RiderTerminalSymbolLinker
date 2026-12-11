@@ -9,8 +9,8 @@ namespace RiderTerminalSymbolLinker.DevelopmentTools.Riders;
 /// <remarks><see cref="ObservationChannel.State"/> is the projects open, each with its name and its folder, <c>basePath</c>.</remarks>
 public sealed class ClaudeSessionsObservationChannel(int port) : ObservationChannel(port)
 {
-   /// <summary>The id of Tools &gt; Show the Project in Cloyd, as Claude Sessions' plugin.xml registers it.</summary>
-   public const string ShowTheProjectInCloyd = "dev.magnus.claudesessions.ShowTheProjectInCloyd";
+   /// <summary>The id of Tools &gt; Show the Project in Cloyt, as Claude Sessions' plugin.xml registers it.</summary>
+   public const string ShowTheProjectInCloyt = "dev.magnus.claudesessions.ShowTheProjectInCloyt";
 
    /// <summary>
    ///   Performs the IDE's action <paramref name="actionId"/> in the project open, as the user would from a menu or by its

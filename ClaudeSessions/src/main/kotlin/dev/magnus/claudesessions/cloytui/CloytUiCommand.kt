@@ -1,4 +1,4 @@
-package dev.magnus.claudesessions.cloyd
+package dev.magnus.claudesessions.cloytui
 
 import java.nio.file.Files
 import java.nio.file.Path
@@ -7,24 +7,24 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * `cloyt-ui.exe --project <folder> --because <why>`, the command that hands a project to the Cloyd application, which shows
- * the project's window: brought forward when it's open, else opened, unless Cloyd leaves it closed for why it's asked
+ * `cloyt-ui.exe --project <folder> --because <why>`, the command that hands a project to Cloyt's UI, which shows
+ * the project's window: brought forward when it's open, else opened, unless it leaves it closed for why it's asked
  * ([WhyTheWindowIsAskedFor]). The command starts the application when none runs, outside the
  * IDE's job, so that it outlives the IDE, and exits once the window shows: in a fraction of a second when the application
  * runs, and in about a second when the command starts it.
  */
-class CloydCommand(private val program: CloytUisProgram) {
+class CloytUiCommand(private val program: CloytUisProgram) {
     /**
-     * Has the Cloyd application show the window of the project in [projectFolder], for [why], and returns what came of it. The
+     * Has Cloyt's UI show the window of the project in [projectFolder], for [why], and returns what came of it. The
      * window comes in front of the IDE's when the IDE is the application in front, as it is when the user opens the
-     * project: the command lets the Cloyd application bring it there.
+     * project: the command lets Cloyt's UI bring it there.
      *
      * Its output is read from a file, not a pipe, so that a command that hangs can't keep this waiting past [HOW_LONG_IT_MAY_TAKE].
      */
-    fun showTheWindowOf(projectFolder: Path, why: WhyTheWindowIsAskedFor): CloydCommandOutcome {
-        if (!program.isInstalled) return CloydCommandOutcome.NotInstalled(program)
+    fun showTheWindowOf(projectFolder: Path, why: WhyTheWindowIsAskedFor): CloytUiCommandOutcome {
+        if (!program.isInstalled) return CloytUiCommandOutcome.NotInstalled(program)
 
-        val output = Files.createTempFile("cloyd-command-", ".txt")
+        val output = Files.createTempFile("cloyt-ui-command-", ".txt")
         try {
             val command = ProcessBuilder(program.path.toString(), "--project", projectFolder.toString(), "--because", why.inTheRequest)
                 .redirectErrorStream(true)
@@ -32,9 +32,9 @@ class CloydCommand(private val program: CloytUisProgram) {
                 .start()
             if (!command.waitFor(HOW_LONG_IT_MAY_TAKE.inWholeSeconds, TimeUnit.SECONDS)) {
                 command.destroyForcibly()
-                return CloydCommandOutcome.DidNotEnd(HOW_LONG_IT_MAY_TAKE)
+                return CloytUiCommandOutcome.DidNotEnd(HOW_LONG_IT_MAY_TAKE)
             }
-            return if (command.exitValue() == 0) CloydCommandOutcome.Shown else CloydCommandOutcome.Failed(command.exitValue(), Files.readString(output))
+            return if (command.exitValue() == 0) CloytUiCommandOutcome.Shown else CloytUiCommandOutcome.Failed(command.exitValue(), Files.readString(output))
         } finally {
             Files.delete(output)
         }

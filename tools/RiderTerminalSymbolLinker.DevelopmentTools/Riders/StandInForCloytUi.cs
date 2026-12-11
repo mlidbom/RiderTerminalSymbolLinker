@@ -1,7 +1,7 @@
 namespace RiderTerminalSymbolLinker.DevelopmentTools.Riders;
 
-/// <summary>The Cloyd command that the sandbox Rider runs. It writes one argument record per invocation.</summary>
-public sealed class StandInForCloyd(string folder)
+/// <summary>The stand-in for Cloyt's UI that the sandbox Rider runs as <c>cloyt-ui.exe</c>. It writes one argument record per invocation.</summary>
+public sealed class StandInForCloytUi(string folder)
 {
    /// <summary>
    ///   The variable of the IDE's environment that names the folder of the program the plugin runs in place of Cloyt's
@@ -14,7 +14,7 @@ public sealed class StandInForCloyd(string folder)
    public string RecordedArgumentsFolder => Path.Combine(Folder, "requests");
 
    string Executable => Path.Combine(Folder, "cloyt-ui.exe");
-   static string Build => Path.Combine(AppContext.BaseDirectory, "StandInForCloyd.exe");
+   static string Build => Path.Combine(AppContext.BaseDirectory, "StandInForCloytUi.exe");
 
    internal bool HasThisBuild => File.Exists(Executable) && File.GetLastWriteTimeUtc(Executable) == File.GetLastWriteTimeUtc(Build);
 

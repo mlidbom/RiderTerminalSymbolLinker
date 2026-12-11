@@ -45,7 +45,7 @@ import java.util.concurrent.Executors
  *    menu or by its shortcut, and answers once it has been performed: what the action starts in the background may go
  *    on. When the IDE doesn't perform it, as when the action is disabled, it answers with the error.
  *
- * What the plugin has Cloyd show, the tools see in Cloyd's own local API.
+ * What the plugin has Cloyt show, the tools see in the local API of Cloyt's UI.
  */
 @Service(Service.Level.APP)
 class ObservationChannel : Disposable {

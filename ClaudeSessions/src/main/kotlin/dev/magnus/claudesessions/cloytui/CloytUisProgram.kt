@@ -1,11 +1,11 @@
-package dev.magnus.claudesessions.cloyd
+package dev.magnus.claudesessions.cloytui
 
 import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * The program of Cloyt's UI, `cloyt-ui.exe`, which runs the [CloydCommand] and is the Cloyd application, beside the IDEs,
- * that shows the projects' Claude Code sessions. Cloyt installs it in `%LOCALAPPDATA%\Cloyt\bin\ui`. The folder that
+ * The program of Cloyt's UI, `cloyt-ui.exe`, which runs the [CloytUiCommand]: the application beside the IDEs that shows
+ * the projects' Claude Code sessions. Cloyt installs it in `%LOCALAPPDATA%\Cloyt\bin\ui`. The folder that
  * `CLOYT_UI_PROGRAM_FOLDER` names takes its place, as the sandbox IDE's environment does, for a stand-in of its own.
  */
 data class CloytUisProgram(val path: Path) {

@@ -22,6 +22,11 @@ All notable changes to Claude Sessions are documented here. The format follows
   shown. It now records them as the IDE starts closing, while they still show.
 
 ### Changed
+- **The plugin says Cloyt, not Cloyd.** The action is now Tools > Show the Project in Cloyt, still Ctrl+Alt+Shift+Y,
+  with the id `dev.magnus.claudesessions.ShowTheProjectInCloyt`: a keymap of your own that bound the old id,
+  `dev.magnus.claudesessions.ShowTheProjectInCloyd`, is to bind the new one. The plugin's description, its
+  notifications and what it writes to the IDE's log say Cloyt, as the application beside the IDE is called since
+  2026-12-11.
 - **Cloyd is run as Cloyt's UI, where Cloyt installs it.** Claude Sessions runs `cloyt-ui.exe` in
   `%LOCALAPPDATA%\Cloyt\bin\ui`, where Cloyt's switch to its new names moved it, not `Cloyd.exe` in
   `%LOCALAPPDATA%\Cloyd\bin`. A Cloyd installed only in the old place no longer shows the projects, and the notification

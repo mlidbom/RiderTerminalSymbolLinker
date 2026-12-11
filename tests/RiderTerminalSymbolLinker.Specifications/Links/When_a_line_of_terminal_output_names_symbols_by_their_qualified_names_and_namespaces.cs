@@ -7,7 +7,7 @@ namespace RiderTerminalSymbolLinker.Specifications.Links;
 
 /// <summary>
 ///   Words joined by dots link as one symbol as far as they are the end of its qualified name, and two words or more that
-///   are the end of a namespace's name link as the namespace, as Cloyd's chat links them (Magnus, 2026-11-26: "Port it.").
+///   are the end of a namespace's name link as the namespace, as Cloyt's chat links them (Magnus, 2026-11-26: "Port it.").
 /// </summary>
 public class When_a_line_of_terminal_output_names_symbols_by_their_qualified_names_and_namespaces(TheSandboxWithTheFixtureSolution sandbox)
 {

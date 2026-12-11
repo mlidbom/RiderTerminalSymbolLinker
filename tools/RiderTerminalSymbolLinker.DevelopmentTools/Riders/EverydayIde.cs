@@ -10,7 +10,7 @@ namespace RiderTerminalSymbolLinker.DevelopmentTools.Riders;
 /// <param name="Name">The IDE's name, as Magnus would say it.</param>
 /// <param name="InstallationFolderName">Its folder in <c>%LOCALAPPDATA%\Programs</c>.</param>
 /// <param name="NameAtTheHub">
-///   The name the Claude tooling's hub knows it by, as a restart of the IDEs names them, told from the executable the IDE
+///   The name Cloyt's hub knows it by, as a restart of the IDEs names them, told from the executable the IDE
 ///   runs as: <c>rider</c>, <c>idea</c> or <c>pycharm</c>.
 /// </param>
 public sealed record EverydayIde(string Name, string InstallationFolderName, string NameAtTheHub)

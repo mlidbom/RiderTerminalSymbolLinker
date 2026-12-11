@@ -3,8 +3,8 @@ using Compze.Must;
 
 namespace RiderTerminalSymbolLinker.Specifications.ClaudeSessions;
 
-/// <summary>Invocations of the stand-in for Cloyd that arrive after a specification starts observing.</summary>
-public sealed class RecordedCloydCommands(string folder)
+/// <summary>Invocations of the stand-in for Cloyt's UI that arrive after a specification starts observing.</summary>
+public sealed class RecordedCloytUiCommands(string folder)
 {
    readonly HashSet<string> _before = Directory.GetFiles(folder, "*.args").ToHashSet();
 

@@ -4,16 +4,16 @@ import com.google.gson.Gson
 import java.io.File
 
 /**
- * The cases of linking names to C# symbols that these tests share with Cloyd's specifications, whose chat links names
- * as the terminal does: JSON files, whose original is Cloyd's, in Cloyt's checkout, in a folder named
- * [ORIGINALS_FOLDER_NAME]. The test resources hold a copy, in [FOLDER], and [CasesSharedWithCloydTest] fails while it
+ * The cases of linking names to C# symbols that these tests share with the specifications of Cloyt's UI, whose chat
+ * links names as the terminal does: JSON files, whose original is Cloyt's, in its checkout, in a folder named
+ * [ORIGINALS_FOLDER_NAME]. The test resources hold a copy, in [FOLDER], and [CasesSharedWithCloytTest] fails while it
  * differs from the original.
  */
-internal object CasesSharedWithCloyd {
+internal object CasesSharedWithCloyt {
     /** The copy's folder, among this package's test resources. */
-    const val FOLDER = "cases-shared-with-cloyd"
+    const val FOLDER = "cases-shared-with-cloyt"
 
-    /** Cloyt's main checkout, Cloyd's fproj's, which Magnus's machine has and CI's doesn't. */
+    /** Cloyt's main checkout, which Magnus's machine has and CI's doesn't. */
     val CLOYTS_CHECKOUT = File("""C:\Dev\Cloyt""")
 
     /** Whether this machine has [CLOYTS_CHECKOUT], a git checkout. */
@@ -35,7 +35,7 @@ internal object CasesSharedWithCloyd {
     private val FOLDERS_OF_BUILDS = setOf("bin", "obj", "node_modules")
 
     /** The copy's folder, as the build put it on the tests' class path. */
-    val copy: File get() = File(CasesSharedWithCloyd::class.java.getResource(FOLDER)!!.toURI())
+    val copy: File get() = File(CasesSharedWithCloyt::class.java.getResource(FOLDER)!!.toURI())
 
     /** The cases in [file], one of the copy's, read as a [T]. */
     inline fun <reified T> read(file: String): T = Gson().fromJson(File(copy, file).readText(), T::class.java)

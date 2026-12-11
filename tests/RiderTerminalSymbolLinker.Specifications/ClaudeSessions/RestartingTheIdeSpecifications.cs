@@ -24,7 +24,7 @@ public class When_a_tool_asks_the_ide_to_restart(When_a_tool_asks_the_ide_to_res
       public readonly JsonNode WindowAfter;
       public readonly IReadOnlyList<JsonNode> WindowsPutBackOnTheirDesktops;
       public readonly CommandThatRecordsWhetherTheIdeRuns Command;
-      public readonly RecordedCloydCommands CloydCommands;
+      public readonly RecordedCloytUiCommands CloytUiCommands;
 
       public Story()
       {
@@ -36,7 +36,7 @@ public class When_a_tool_asks_the_ide_to_restart(When_a_tool_asks_the_ide_to_res
          Command = new CommandThatRecordsWhetherTheIdeRuns(ProcessBefore);
          var restart = new { why = "A specification restarts it", askedBy = "the specifications", beforeItStartsAgain = Command.Argv };
          WithoutTheToken = ide.AskTheLocalApi("POST", "/restart", restart).Status;
-         CloydCommands = ide.RecordCloydCommands();
+         CloytUiCommands = ide.RecordCloytUiCommands();
          Asked = ide.AskTheLocalApi("POST", "/restart", restart, withTheToken: true);
          ide.FollowTheIdesRestart(ProcessBefore);
          ProcessAfter = ide.SandboxProcessId;
@@ -62,8 +62,8 @@ public class When_a_tool_asks_the_ide_to_restart(When_a_tool_asks_the_ide_to_res
    [XF] public void as_claude_sessions_put_it_back_there() =>
       story.WindowsPutBackOnTheirDesktops.Select(it => (Path.GetFullPath(it["project"]!.GetValue<string>()), it["desktop"]!.GetValue<string>()))
            .Must().Satisfy(it => it.Contains((story.ProjectFolder, story.WindowBefore["desktop"]!.GetValue<string>())));
-   [XF] public void reopening_the_project_runs_cloyd_with_its_folder_and_the_reason() =>
-      story.CloydCommands.MustInclude("--project", story.ProjectFolder, "--because", "ideOpenedTheProject");
+   [XF] public void reopening_the_project_runs_cloyt_ui_with_its_folder_and_the_reason() =>
+      story.CloytUiCommands.MustInclude("--project", story.ProjectFolder, "--because", "ideOpenedTheProject");
    [XF] public void the_ides_restarter_ran_the_command_once_the_ide_had_exited() => story.Command.WhatItFound.Must().Be("gone");
    [XF] public void and_started_the_ide_again_once_the_command_had_ended() => CommandThatRecordsWhetherTheIdeRuns.StartOf(story.ProcessAfter).Must().Satisfy(it => it > story.Command.Ended);
 }

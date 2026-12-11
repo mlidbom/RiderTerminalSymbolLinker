@@ -94,7 +94,7 @@ sealed class FolderMirror
             File.Delete(file);
          }
          // Something still holds it, and a later mirror deletes it: a Rider that hasn't unloaded the jar, which Windows
-         // refuses as a sharing violation, or a Cloyd application that runs the DLL, which it refuses as access denied.
+         // refuses as a sharing violation, or Cloyt's UI running the DLL, which it refuses as access denied.
          catch(Exception heldStill) when(heldStill is IOException or UnauthorizedAccessException)
          {
          }

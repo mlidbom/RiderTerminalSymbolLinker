@@ -6,8 +6,8 @@ using Xunit;
 
 namespace RiderTerminalSymbolLinker.Specifications.ClaudeSessions;
 
-// Claude Sessions' local API, as Cloyd uses it when Magnus clicks a link in its chat (C:/Dev/Cloyt/dev_docs/cloyd/
-// cloyd-as-a-dotnet-application.md, "Clickable file paths and C# symbols"): opening a file in an editor of a project's
+// Claude Sessions' local API, as Cloyt's UI uses it when Magnus clicks a link in its chat (C:/Dev/Cloyt/dev_docs/ui/
+// the-ui-as-a-dotnet-application.md, "Links to code and topics"): opening a file in an editor of a project's
 // window, at a line and a column.
 
 public class When_a_tool_asks_the_ide_to_open_a_file(When_a_tool_asks_the_ide_to_open_a_file.Story story) : IClassFixture<When_a_tool_asks_the_ide_to_open_a_file.Story>
