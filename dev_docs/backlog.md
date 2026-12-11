@@ -3,7 +3,7 @@
 What Magnus has deferred, and what waits for a time or an event before it goes on to another repository. Each entry
 says what it is, why it waits, and what to do once it can go ahead. Remove an entry once it's done.
 
-Cloyd's entries went with it on 2026-11-23, and are in Cloyt's repository: `C:/Dev/Cloyt/dev_docs/cloyd/backlog.md`, the chat's way to
+The entries of Cloyt's UI, then called Cloyd, went with it on 2026-11-23, and are in Cloyt's repository: `C:/Dev/Cloyt/dev_docs/ui/backlog.md`, the chat's way to
 unfold all of a conversation and Compze.xUnitBDD's scenario run once for all of a class's facts among them.
 
 ## Deferred by Magnus
@@ -18,7 +18,7 @@ helpers, in checkouts of their own"). Remove an entry once its work is merged. N
 ## Waiting for Compze
 
 None now.
-## Deferred by the tooling owner
+## Deferred by cloyt-owner-rep
 
 From the unanswered lists of ended sessions, decided on 2026-11-24 and kept here until a session works on what they
 touch.

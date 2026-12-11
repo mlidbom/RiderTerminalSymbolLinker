@@ -12,7 +12,7 @@ Each plugin has its own:
   [ClaudeSessions/build.gradle.kts](../../../ClaudeSessions/build.gradle.kts). It has no release yet, so its top
   version is the one in progress.
 
-Cloyd's changes are recorded in Cloyt's repository, `C:\Dev\Cloyt`, where it moved, in `src/Surfaces/Gui/Cloyt.Gui/CHANGELOG.md`.
+The changes of Cloyt's UI are recorded in Cloyt's repository, `C:\Dev\Cloyt`, where it moved, in `src/Surfaces/Ui/Cloyt.Ui/CHANGELOG.md`.
 
 ## Which version section to add it to
 

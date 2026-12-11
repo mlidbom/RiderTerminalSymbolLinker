@@ -1,8 +1,8 @@
 # The development environment
 
 What the plugins are built, checked and deployed with: the symbol linker, and Claude Sessions
-([how it works](claude-sessions.md)), with the Cloyd Claude Sessions runs, which is developed in Cloyt's repository,
-`C:\Dev\Cloyt`, since 2026-11-23 (`C:/Dev/Cloyt/dev_docs/cloyd/developing-cloyd.md`).
+([how it works](claude-sessions.md)), with Cloyt's UI, which Claude Sessions runs and which is developed in Cloyt's repository,
+`C:\Dev\Cloyt`, since 2026-11-23 (`C:/Dev/Cloyt/dev_docs/ui/developing-the-ui.md`).
 The commands are in `dotnet run --project tools/RiderTerminalSymbolLinker.DevelopmentTools`, which lists them.
 
 ## Building
@@ -52,7 +52,7 @@ JetBrains platform’s APIs, shared by those IDEs.
   and description, which the changelog edits).
   Once, right after the sandbox started, a replaced jar wasn't noticed, nor any change after it, until a restart
   (2026-11-17): not seen since, and not understood.
-- **The Cloyd command:** `CLOYT_UI_PROGRAM_FOLDER` points at `stand-in-for-cloyd` under the sandbox folder. Its
+- **The stand-in for Cloyt's UI:** `CLOYT_UI_PROGRAM_FOLDER` points at `stand-in-for-cloyt-ui` under the sandbox folder. Its
   `cloyt-ui.exe` records the arguments Claude Sessions passes when a project opens or Magnus asks to show it, in
   `requests` beside it.
 - **JVM options of its own:** `rider64.exe.vmoptions` in the sandbox's folder, which `RIDER_VM_OPTIONS` names, holds
@@ -80,14 +80,14 @@ reload of the plugin, whose unloading stops the server on the EDT.
   outside the sandbox. The `sandbox state|links|click|picker` commands call it.
 - **Claude Sessions',** `dev.magnus.claudesessions.observation.ObservationChannel` on 23872, tells when its build
   started, which projects and files are open, where the editor caret is, and which windows the IDE put back on their
-  desktops. It can ask the IDE to reload the plugins or perform Tools > Show the Project in Cloyd.
+  desktops. It can ask the IDE to reload the plugins or perform Tools > Show the Project in Cloyt.
 
 ## The specifications
 
-Cloyd's own specifications, and where their time goes, are in `C:/Dev/Cloyt/dev_docs/cloyd/developing-cloyd.md`.
+The specifications of Cloyt's UI, and where their time goes, are in `C:/Dev/Cloyt/dev_docs/ui/developing-the-ui.md`.
 
 Run `dotnet test tests/RiderTerminalSymbolLinker.Specifications` to check the symbol linker's links and what a click
-does in the fixture solution. The Claude Sessions specifications check the Cloyd command line, opening files through
+does in the fixture solution. The Claude Sessions specifications check the command line of Cloyt's UI, opening files through
 the IDE’s local API, and restarting the IDE with its windows back on their desktops. A run starts a stopped sandbox
 and stops it at the end to release its memory. A
 sandbox that `sandbox start` started is left running, and gets the working tree's build reloaded, so a run takes
@@ -133,8 +133,8 @@ one's folder under `%APPDATA%\JetBrains` (Rider since 2026-11-17, IDEA and PyCha
 each reloads a plugin without a restart when it next looks at its plugins folder, expected when he switches to its
 window. The deploy says for each IDE whether it does, or needs a restart: a plugin new to an IDE always does.
 
-Cloyd’s build and installation are owned by `C:/Dev/Cloyt/src/publish.ps1`. Its development environment is described
-in `C:/Dev/Cloyt/dev_docs/cloyd/developing-cloyd.md`.
+The build and installation of Cloyt’s UI are owned by `C:/Dev/Cloyt/src/publish.ps1`. Its development environment is described
+in `C:/Dev/Cloyt/dev_docs/ui/developing-the-ui.md`.
 
 **A build that needs a restart isn't put into a running IDE that reloads,** and the deploy says `DIDN'T DEPLOY`, and
 `--dry-run` says `CLOSE <IDE> FIRST`. Such a build adds or removes a file, or changes what its plugin.xml registers, and
@@ -155,7 +155,7 @@ task runs a copy of the tools in `bin/deploy-once-the-ides-close`, so that build
 removes itself when done. It's set up only on Magnus's go-ahead, as any deploy that needs a restart: closing his IDEs
 for another reason would deploy too.
 
-**`everyday deploy --restarting-the-ides` has the Claude tooling restart the IDEs, the build going in while each is
+**`everyday deploy --restarting-the-ides` has Cloyt restart the IDEs, the build going in while each is
 down** (`DeployRestartingTheIdes`): Magnus, 2026-11-20, "I greenlight, you install and restart. My IDEs come back just
 as they were on the same desktops." It builds, puts the builds aside with a `CopyOfTheTools` (`StagedPluginBuilds`,
 under `%LOCALAPPDATA%\RiderTerminalSymbolLinkerDevelopment\staged-plugin-builds`), deploys at once into the IDEs that
@@ -170,7 +170,7 @@ the restart, in its session host. A build that changes no registration still goe
 The running IDEs need a Claude Sessions that knows `beforeItStartsAgain`, which this deploy can't bring itself: an
 older one restarts without the command, and the IDE comes back with the build it had. The command is in
 `C:/Dev/Cloyt/dev_docs/restarting-the-ides.md`. The sandbox specifications send `beforeItStartsAgain` directly to
-`POST /restart` and check that the command runs between the old and new processes. The Claude tooling's own
+`POST /restart` and check that the command runs between the old and new processes. Cloyt's own
 specifications run its side of a restart against IDEs held in memory.
 
 **`everyday reload <plugin> [<IDE>]` reloads the build an IDE has,** to see in Magnus's own IDEs what a reload does,
@@ -192,7 +192,7 @@ be reloaded and asks for a restart.
 ## Haigents, in worktrees of their own
 
 A haigent is started with Peers' `start_aigent`, which makes its worktree, `C:\Dev\ClaudeSymbolLinker.worktrees\<name>`,
-on a branch of that name, and attaches the shared catalog: see `~/.claude/rules/cloyt/starting-a-haigent-in-cloyd.md`.
+on a branch of that name, and attaches the shared catalog: see `~/.claude/rules/cloyt/starting-a-haigent-in-cloyt.md`.
 What briefing and reviewing one takes is in `C:/Dev/Cloyt/dev_docs/a-guide-for-coordinators-of-haigents.md`. The rule on
 working in a checkout other than the main one says what a haigent's worktree can't do: deploy, or edit through Rider's
 and ReSharper's tools, which see the main checkout. The specifications run from its worktree, also while another

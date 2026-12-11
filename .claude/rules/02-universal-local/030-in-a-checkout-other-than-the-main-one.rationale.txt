@@ -1,16 +1,16 @@
 # Why: in a checkout other than the main one
 
 **The need, 2026-11-22.** Magnus had the Claude session `.NET-cloyd` (Opus 5.5) set up Codex helpers, each in a git
-worktree of this repository, to hand Cloyd work to: "Please do what you need to do to work with codex helpers and then
+worktree of this repository, to hand work on Cloyt's UI, then Cloyd, to: "Please do what you need to do to work with codex helpers and then
 tell me how to get the helpers started in those new checkouts". Two rules every helper reads would otherwise do harm
 from a worktree:
 
 - **The rule on when work is done** says to `everyday deploy`, which deploys the build of the checkout it runs in: a
-  helper's unreviewed build would go into Magnus's IDEs and his Cloyd.
+  helper's unreviewed build would go into Magnus's IDEs and his Cloyt.
 - **The IDE's tools** worked on the main checkout's solution only, the one desktop Rider has open, so a rename would
   edit the main checkout, where other sessions work, and leave the helper's own files as they were. Since then Royder
   (`dotnet-analysis-and-refactoring`) opens any checkout's solution by its absolute path, so the rule now keeps only
-  desktop Rider's `jetbrains-rider` away (the tooling owner, 2026-11-24, from the unanswered item .NET-cloyd 50).
+  desktop Rider's `jetbrains-rider` away (cloyt-owner-rep, 2026-11-24, from the unanswered item .NET-cloyd 50).
 
 Both are facts of the environment that a helper finds out only by doing the damage, so they are written down once.
 
