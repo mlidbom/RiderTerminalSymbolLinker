@@ -14,7 +14,7 @@ under "The tools you develop with are yours, as a product". Today they are:
 - IDEA's MCP server (`idea` in `.mcp.json`), with this project open in it: inspections, the IDE build, and lookups into
   the classes of the Rider the plugins build against. The `.idea/` files the repository tracks are its project setup;
 - the sandbox Rider, `dotnet run --project tools/RiderTerminalSymbolLinker.DevelopmentTools -- sandbox`, which lists
-  its commands: a Rider of its own that runs this working tree's builds on
+  its commands: a Rider of its own, on a desktop nobody sees, that runs this working tree's builds on
   `tests/RiderTerminalSymbolLinker.FixtureSolution`, with the .NET Analysis&Refactoring MCP build Magnus's Riders run
   unless told to run the Marketplace's, and a stand-in for Cloyt's UI that records its arguments. It reloads a new build in a
   second, and tells through each plugin's development observation channel what the plugin does;

@@ -23,8 +23,8 @@ public sealed class ClaudeSessionsInTheSandbox
 
    /// <summary>
    ///   The windows Claude Sessions has put back on their virtual desktops as their projects opened, since it started,
-   ///   each with its project's folder, <c>project</c>, and the desktop, <c>desktop</c>. The tools place the sandbox's
-   ///   windows themselves after a restart, so only this tells what the plugin did.
+   ///   each with its project's folder, <c>project</c>, and the desktop, <c>desktop</c>: none, while the sandbox runs on a
+   ///   desktop nobody sees, which has no virtual desktops.
    /// </summary>
    public IReadOnlyList<JsonNode> WindowsPutBackOnTheirDesktops => [.. _sandbox.ClaudeSessionsObservation.State()["windowsPutBackOnTheirDesktops"]!.AsArray().OfType<JsonNode>()];
 
@@ -92,12 +92,20 @@ public sealed class ClaudeSessionsInTheSandbox
    }
 
    /// <summary>
+   ///   Waits until the sandbox Rider runs no background tasks that it would ask to confirm a restart for, as it does
+   ///   while it opens a solution: asked then, its 'Confirm Exit' question stays until it is answered, which nobody can on
+   ///   its desktop.
+   /// </summary>
+   public void WaitUntilItWouldRestartWithoutAsking() => _sandbox.WaitUntilItWouldExitWithoutAsking();
+
+   /// <summary>
    ///   Has the sandbox Rider restart itself through Claude Sessions' local API, as the tool for restarting Rider does, and
    ///   returns once it runs again with the fixture solution open: its other solutions may still be opening.
    /// </summary>
    public void RestartTheIdeThroughItsLocalApi()
    {
       var before = SandboxProcessId;
+      WaitUntilItWouldRestartWithoutAsking();
       var asked = AskTheLocalApi("POST", "/restart", new { why = "A specification restarts it", askedBy = "the specifications" }, withTheToken: true);
       if(asked.Status != 202) throw new InvalidOperationException($"The IDE refused to restart: {asked.Status} {asked.Body}");
       FollowTheIdesRestart(before);

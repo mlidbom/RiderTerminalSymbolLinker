@@ -16,6 +16,7 @@ import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.vfs.LocalFileSystem
@@ -36,8 +37,10 @@ import java.util.concurrent.Executors
  * Every endpoint answers JSON:
  *  - `GET /state` — when this build of the plugin started, `startedAt`, the projects open, each with its name and
  *    folder and its selected editor, `selectedEditor`: the file it shows, and the line and column of its caret, from 1,
- *    or null when it has none; and the windows it put back on their virtual desktops as their projects opened,
- *    `windowsPutBackOnTheirDesktops`.
+ *    or null when it has none; the windows it put back on their virtual desktops as their projects opened,
+ *    `windowsPutBackOnTheirDesktops`; and whether background tasks run that the IDE asks to confirm an exit for,
+ *    `tasksThatHoldOffAnExit`: asked to exit or restart then, it shows its 'Confirm Exit' question, which on
+ *    2026-12-11 stayed until it was answered.
  *  - `POST /plugins/refresh` — has the IDE look at its plugins folder again, so that with `idea.auto.reload.plugins` it
  *    reloads a plugin whose files changed, this one included. `/state`'s `startedAt` then tells when the new build's
  *    channel started.
@@ -76,6 +79,7 @@ class ObservationChannel : Disposable {
         "startedAt" to startedAt,
         "projects" to ProjectManager.getInstance().openProjects.map { mapOf("name" to it.name, "basePath" to it.basePath, "selectedEditor" to selectedEditorOf(it)) },
         "windowsPutBackOnTheirDesktops" to DesktopsThroughARestart.windowsPutBackOnTheirDesktops,
+        "tasksThatHoldOffAnExit" to ProgressManager.getInstance().hasUnsafeProgressIndicator(),
     )
 
     /** The file [project]'s selected editor shows, and where its caret is, as `GET /state` tells it: null when it has none. */

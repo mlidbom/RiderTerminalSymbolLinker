@@ -17,4 +17,11 @@ public sealed class ClaudeSessionsObservationChannel(int port) : ObservationChan
    ///   shortcut: returns once it has been performed, while what it starts in the background may go on.
    /// </summary>
    public JsonNode Perform(string actionId) => Post("actions/perform", null, new { }, "id=" + Uri.EscapeDataString(actionId));
+
+   /// <summary>
+   ///   Whether background tasks run that the IDE asks to confirm an exit for: asked to exit or restart then, it shows its
+   ///   'Confirm Exit' question, which on 2026-12-11 stayed until it was answered, on a desktop nobody sees too. A build of
+   ///   Claude Sessions from before then doesn't tell, and runs none, as far as this knows.
+   /// </summary>
+   public bool RunsTasksThatHoldOffAnExit() => State()["tasksThatHoldOffAnExit"]?.GetValue<bool>() ?? false;
 }

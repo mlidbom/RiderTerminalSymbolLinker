@@ -20,9 +20,22 @@ The commands are in `dotnet run --project tools/RiderTerminalSymbolLinker.Develo
 
 A second Rider with folders of its own under `%LOCALAPPDATA%\RiderTerminalSymbolLinkerSandbox`, started through
 `RIDER_PROPERTIES`, which runs the working tree's builds of both plugins on a copy of
-`tests/RiderTerminalSymbolLinker.FixtureSolution`, the fixture solution. Its window goes on IDEA's virtual desktop, on
-the other monitor. Claude Sessions runs in any JetBrains IDE, and is checked in this Rider too: what it uses is the
-JetBrains platform’s APIs, shared by those IDEs.
+`tests/RiderTerminalSymbolLinker.FixtureSolution`, the fixture solution. Claude Sessions runs in any JetBrains IDE, and
+is checked in this Rider too: what it uses is the JetBrains platform’s APIs, shared by those IDEs.
+
+- **On a desktop nobody sees** (`DesktopNobodySees`, since 2026-12-11): Windows' desktop `DesktopEnvironments.WindowsLookedAt`
+  beside Magnus's, the one Cloyt shows the windows of its specifications and trials on
+  (`C:/Dev/Cloyt/dev_docs/desktops-nobody-sees.md`), so its windows neither cover his nor take the foreground (Magnus,
+  2026-12-11: "please stop opening windows on my desktop"). What it starts, a restart of itself included, starts there
+  too. `ClaudeTooling.exe window capture --desktop DesktopEnvironments.WindowsLookedAt` pictures its windows; the tools
+  list them, place them and close them from a thread put on that desktop, as Windows lists a desktop's windows only to
+  its own threads. That desktop has none of Windows' virtual desktops, so the facts of Claude Sessions putting each
+  window back on its virtual desktop after a restart are skipped, saying so.
+- **Asked to exit or restart only when it wouldn't ask to confirm it:** while background tasks run, as while it opens a
+  solution, Rider answers with its 'Confirm Exit' question, which on 2026-12-11 stayed until someone answered it, and on
+  a desktop nobody sees nobody can. So the tools and the specifications wait until Claude Sessions' observation channel
+  says none run (`tasksThatHoldOffAnExit`), and `sandbox stop` ends a Rider that still hasn't exited after 2 minutes, as
+  a crash would. What may have kept it is in a `bug:` comment in `SolutionFileIndexLoader`.
 
 - **Plugins of its own:** `sandbox install` builds with Gradle's `prepareSandbox`, which every project has, and copies
   our plugins into the sandbox's plugins folder. Loading it straight from Gradle's folder kept Gradle from building while the sandbox ran:
@@ -88,7 +101,7 @@ The specifications of Cloyt's UI, and where their time goes, are in `C:/Dev/Cloy
 
 Run `dotnet test tests/RiderTerminalSymbolLinker.Specifications` to check the symbol linker's links and what a click
 does in the fixture solution. The Claude Sessions specifications check the command line of Cloyt's UI, opening files through
-the IDE’s local API, and restarting the IDE with its windows back on their desktops. A run starts a stopped sandbox
+the IDE’s local API, and restarting the IDE with its windows back. A run starts a stopped sandbox
 and stops it at the end to release its memory. A
 sandbox that `sandbox start` started is left running, and gets the working tree's build reloaded, so a run takes
 seconds: start it so for a stretch of work, and `sandbox stop` it when the work is done. Every click starts with no

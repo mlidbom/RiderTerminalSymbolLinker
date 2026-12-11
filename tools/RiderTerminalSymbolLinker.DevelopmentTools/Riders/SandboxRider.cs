@@ -20,6 +20,8 @@ namespace RiderTerminalSymbolLinker.DevelopmentTools.Riders;
 ///   its own too, the <see cref="JvmOptionsFile"/>.<br/>
 ///   The properties file also sets <c>idea.auto.reload.plugins</c>, so that a running sandbox reloads the plugin when
 ///   <see cref="Install"/> puts a new build in its plugins folder, without a restart.<br/>
+///   It runs on a desktop nobody sees, <see cref="Desktop"/>, so that its windows neither cover Magnus's nor take the
+///   foreground from him.<br/>
 ///   Claude Sessions runs in any JetBrains IDE, and is verified in this Rider too: what it uses is the platform's,
 ///   which every IDE has alike.
 /// </remarks>
@@ -76,6 +78,12 @@ public sealed class SandboxRider
    }
 
    public StandInForCloytUi CloytUiCommand { get; }
+
+   /// <summary>
+   ///   The desktop the sandbox Rider runs on, and its windows show on, which nobody sees. <c>ClaudeTooling.exe window
+   ///   capture --desktop</c> with its name pictures them.
+   /// </summary>
+   static DesktopNobodySees Desktop => DesktopNobodySees.OfTheWindowsLookedAt;
 
    /// <summary>
    ///   Where the sandbox's Claude Sessions announces its local API to other tools, and finds other IDEs' announcements:
@@ -232,7 +240,7 @@ public sealed class SandboxRider
       }
 
       var running = RunningProcess() ?? throw new InvalidOperationException("The sandbox Rider exited while starting. See its logs in " + Path.Combine(_root, "log"));
-      WaitUntil(() => FramesOf(running).Count > 0, HowLongStartingMayTake, "the sandbox Rider to show a window");
+      WaitUntil(() => ShowsAWindow(running), HowLongStartingMayTake, "the sandbox Rider to show a window");
       PlaceWindows();
       if(solution is null) return;
 
@@ -260,23 +268,76 @@ public sealed class SandboxRider
       observation.WaitUntilReloaded(startedBefore, TimeSpan.FromMinutes(1));
    }
 
-   /// <summary>Closes the sandbox’s windows and waits for Rider to exit.</summary>
+   /// <summary>
+   ///   Closes the sandbox’s windows and waits for Rider to exit. When it hasn't within <see cref="HowLongStoppingMayTake"/>,
+   ///   it is ended as <see cref="Kill"/> ends it, and the console says so.
+   /// </summary>
+   /// <remarks>
+   ///   It asks once Rider would exit without asking to confirm it (<see cref="WaitUntilItWouldExitWithoutAsking"/>). Its
+   ///   'Confirm Exit' question, asked while background tasks run, stayed at the end of every whole run of the
+   ///   specifications on 2026-12-11, asked as the restarted sandbox had just opened its solution, until it was answered
+   ///   by hand: on the desktop nobody sees, nobody can.
+   /// </remarks>
    public void Stop()
    {
       var running = RunningProcess();
       if(running is null) return;
-      // Only its frames: closing a dialog cancels it. While background tasks run, Rider asks to confirm the exit, and
-      // closing that question cancelled the exit, every time it was asked again. Left alone, the question goes, and Rider
-      // exits, as soon as the tasks end.
-      WaitUntil(() =>
-                {
-                   if(running.HasExited) return true;
-                   foreach(var frame in FramesOf(running).Where(it => !it.IsOwnedByAnotherWindow)) frame.AskToClose();
-                   return running.WaitForExit(TimeSpan.FromSeconds(5));
-                },
-                HowLongStoppingMayTake,
-                "the sandbox Rider to exit (its 'Confirm Exit' dialog, if any, waits for background tasks to end)");
+      WaitUntilItWouldExitWithoutAsking();
+      if(!ExitsAsAsked(running))
+      {
+         Console.WriteLine($"The sandbox Rider, process {running.Id}, didn't exit within {HowLongStoppingMayTake} of being asked to, as when its 'Confirm Exit' question stays: it is ended as a crash would end it.");
+         Kill();
+         return;
+      }
+
       File.Delete(ProcessFile);
+   }
+
+   /// <summary>
+   ///   Waits until the running sandbox runs no background tasks that it would ask to confirm an exit or a restart for, as
+   ///   it does while it opens a solution, for <see cref="HowLongStoppingMayTake"/> at most: asked then, it shows its
+   ///   'Confirm Exit' question, which stayed until it was answered (2026-12-11).
+   /// </summary>
+   /// <remarks>Waited out without failing: <see cref="Stop"/> ends a Rider that doesn't exit, and a restart that doesn't come fails on its own.</remarks>
+   public void WaitUntilItWouldExitWithoutAsking()
+   {
+      var waiting = Stopwatch.StartNew();
+      while(RunsTasksThatHoldOffAnExit() && waiting.Elapsed < HowLongStoppingMayTake) Thread.Sleep(500);
+
+      bool RunsTasksThatHoldOffAnExit()
+      {
+         try
+         {
+            return ClaudeSessionsObservation.RunsTasksThatHoldOffAnExit();
+         }
+         catch(HttpRequestException exception) when(exception.HttpRequestError == HttpRequestError.ConnectionError)
+         {
+            return false; // Its Claude Sessions doesn't listen, as while it starts or reloads, and can't tell.
+         }
+      }
+   }
+
+   /// <summary>
+   ///   Asks the frames of <paramref name="running"/> to close until it has exited, for <see cref="HowLongStoppingMayTake"/>
+   ///   at most, and returns whether it did.
+   /// </summary>
+   /// <remarks>
+   ///   Only its frames: closing a dialog cancels it. Closing the 'Confirm Exit' question cancelled the exit, every time it
+   ///   was asked again.
+   /// </remarks>
+   bool ExitsAsAsked(Process running)
+   {
+      var asking = Stopwatch.StartNew();
+      while(!running.HasExited && asking.Elapsed < HowLongStoppingMayTake)
+      {
+         Desktop.Run(() =>
+         {
+            foreach(var frame in FramesOf(running).Where(it => !it.IsOwnedByAnotherWindow)) frame.AskToClose();
+         });
+         running.WaitForExit(TimeSpan.FromSeconds(5));
+      }
+
+      return running.HasExited;
    }
 
    /// <summary>
@@ -295,7 +356,7 @@ public sealed class SandboxRider
       WaitUntil(() => (restarted = TheRiderThatAnnouncedClaudeSessionsLocalApi(startedAfter: askedAbout)) is not null, HowLongStartingMayTake, "the restarted sandbox Rider to announce Claude Sessions' local API");
       var announced = restarted!;
       Record(announced, RecordedCloytUiFolder);
-      WaitUntil(() => FramesOf(announced).Count > 0, HowLongStartingMayTake, "the restarted sandbox Rider to show a window");
+      WaitUntil(() => ShowsAWindow(announced), HowLongStartingMayTake, "the restarted sandbox Rider to show a window");
       WaitUntil(() => TheMcpServerHasIndexed(solution), HowLongStartingMayTake, $"the MCP server on port {McpPort} to answer with {solution} loaded and indexed");
       PlaceWindows();
    }
@@ -339,27 +400,26 @@ public sealed class SandboxRider
    }
 
    /// <summary>
-   ///   Whether the sandbox runs, where its windows are next to the development IDEA's, and what the MCP server's health
+   ///   Whether the sandbox runs, where its windows are on its <see cref="Desktop"/>, and what the MCP server's health
    ///   endpoint answers.
    /// </summary>
    public IReadOnlyList<string> Status()
    {
       if(RunningProcess() is not {} running) return ["The sandbox Rider isn't running."];
 
-      return ScreenThread.Run(() => (IReadOnlyList<string>)
-                              [
-                                 $"The sandbox Rider runs as process {running.Id}.",
-                                 .. FramesOf(running).Select(it => "  sandbox window: " + it.Description),
-                                 "  development IDEA window: " + (SandboxWindowPlacement.TheDevelopmentIdeaWindow()?.Description ?? "none open"),
-                                 "  MCP health: " + (TheMcpServersHealth() ?? "nothing listens on port " + McpPort)
-                              ]);
+      return
+      [
+         $"The sandbox Rider runs as process {running.Id}, on the desktop nobody sees {Desktop.Name}.",
+         .. Desktop.Run(() => FramesOf(running).Select(it => "  sandbox window: " + it.Description).ToList()),
+         "  MCP health: " + (TheMcpServersHealth() ?? "nothing listens on port " + McpPort)
+      ];
    }
 
-   /// <summary>Places the sandbox’s windows beside the development IDE.</summary>
+   /// <summary>Places the sandbox’s windows where <see cref="SandboxWindowPlacement"/> says, on its <see cref="Desktop"/>.</summary>
    public void PlaceWindows()
    {
       var running = RunningProcess() ?? throw new InvalidOperationException("The sandbox Rider isn't running.");
-      SandboxWindowPlacement.Apply(FramesOf(running));
+      Desktop.Run(() => SandboxWindowPlacement.Apply(FramesOf(running)));
    }
 
    /// <summary>
@@ -454,17 +514,15 @@ public sealed class SandboxRider
                            .Select(it => $"{Path.GetRelativePath(RepositoryRoot.FixtureSolutionFolder, it)} {new FileInfo(it).Length} {File.GetLastWriteTimeUtc(it).Ticks}"));
 
    /// <remarks>
-   ///   Through the shell, so Rider gets none of this process's handles. Started directly, it inherited the console
-   ///   handles: Rider's output came out in the tool's, and a pipe the tool's output went into stayed open as long as
-   ///   Rider ran. The shell can't take environment variables for the one start, so they're set on this process, whose
-   ///   environment the started one inherits: see <see cref="TakeTheSandboxsEnvironment"/>.
+   ///   On the sandbox's <see cref="Desktop"/>, and with none of this process's handles. Started with them, as .NET's
+   ///   start gives them, Rider inherited the console handles: Rider's output came out in the tool's, and a pipe the
+   ///   tool's output went into stayed open as long as Rider ran. The environment variables are set on this process,
+   ///   whose environment the started one inherits: see <see cref="TakeTheSandboxsEnvironment"/>.
    /// </remarks>
    Process Launch(string solution)
    {
       TakeTheSandboxsEnvironment();
-      var startInformation = new ProcessStartInfo(_rider.Launcher) { UseShellExecute = true };
-      startInformation.ArgumentList.Add(solution);
-      return Process.Start(startInformation) ?? throw new InvalidOperationException($"Could not start {_rider.Launcher}.");
+      return Desktop.Start(_rider.Launcher, [solution]);
    }
 
    /// <summary>Sets the paths inherited by the sandbox Rider and any additional solution launchers.</summary>
@@ -550,7 +608,13 @@ public sealed class SandboxRider
    /// </summary>
    string? RecordedCloytUiFolder => File.Exists(ProcessFile) ? File.ReadAllText(ProcessFile).Split(';', 3).ElementAtOrDefault(2) : null;
 
-   /// <summary>The sandbox's windows apart from its splash screen.</summary>
+   /// <summary>Whether <paramref name="process"/> shows a window on the sandbox's <see cref="Desktop"/>, apart from its splash screen.</summary>
+   static bool ShowsAWindow(Process process) => Desktop.Run(() => FramesOf(process).Count > 0);
+
+   /// <summary>
+   ///   The sandbox's windows apart from its splash screen. Called on a thread on its <see cref="Desktop"/>, the only one
+   ///   that lists them.
+   /// </summary>
    static IReadOnlyList<TopLevelWindow> FramesOf(Process process) =>
       [.. TopLevelWindow.AllVisible().Where(it => it.ProcessId == process.Id && it.Title.Length > 0 && it.Title != "splash")];
 

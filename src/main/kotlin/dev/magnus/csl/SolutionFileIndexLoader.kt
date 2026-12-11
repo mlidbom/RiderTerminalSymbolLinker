@@ -31,6 +31,10 @@ object SolutionFileIndexLoader {
     fun refresh(project: Project, notifyWhenDone: Boolean) = build(project, notifyWhenDone)
 
     private fun build(project: Project, notifyWhenDone: Boolean) {
+        //bug: asked to exit as a solution had just opened, the sandbox Rider showed 'Confirm Exit' for its running
+        //   background tasks, and on 2026-12-11 this task ran on, 2.5 minutes, until the question was answered and it was
+        //   cancelled. Possibly its wait for smart mode, in enumerate, which the modal question may hold off. Not
+        //   confirmed; Magnus's Rider would ask him the same as he exits it right after opening a solution.
         ProgressManager.getInstance().run(
             object : Task.Backgroundable(project, "Indexing solution files for terminal links", true) {
                 override fun run(indicator: ProgressIndicator) {

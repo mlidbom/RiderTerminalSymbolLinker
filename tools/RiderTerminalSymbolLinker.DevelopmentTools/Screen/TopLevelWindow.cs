@@ -1,10 +1,9 @@
 using Vanara.PInvoke;
 using static Vanara.PInvoke.User32;
-using VirtualDesktop = WindowsDesktop.VirtualDesktop;
 
 namespace RiderTerminalSymbolLinker.DevelopmentTools.Screen;
 
-/// <summary>A window on the desktop, not inside another: a Rider frame, or one of its dialogs, which the frame owns.</summary>
+/// <summary>A window on a desktop, not inside another: a Rider frame, or one of its dialogs, which the frame owns.</summary>
 sealed class TopLevelWindow
 {
    readonly HWND _handle;
@@ -16,7 +15,10 @@ sealed class TopLevelWindow
       ProcessId = processId;
    }
 
-   /// <summary>Every visible top-level window, on every virtual desktop, in the desktop's z-order, topmost first.</summary>
+   /// <summary>
+   ///   Every visible top-level window of the calling thread's desktop, such as a <see cref="DesktopNobodySees"/>, in its
+   ///   z-order, topmost first.
+   /// </summary>
    /// <remarks>
    ///   The title and process are read as the windows are listed. A window that closes meanwhile, as Rider's splash
    ///   screen does, is left out instead of failing a later read.
@@ -34,9 +36,6 @@ sealed class TopLevelWindow
       return windows;
    }
 
-   /// <summary>The visible top-level window whose handle, its <c>HWND</c>, is <paramref name="handle"/>: null when there is none.</summary>
-   public static TopLevelWindow? WithHandle(long handle) => AllVisible().FirstOrDefault(it => ((IntPtr)it._handle).ToInt64() == handle);
-
    /// <summary>The title the window had when it was listed.</summary>
    public string Title { get; }
 
@@ -44,9 +43,6 @@ sealed class TopLevelWindow
 
    /// <summary>Whether another window owns this one, as a Rider frame owns its dialogs.</summary>
    public bool IsOwnedByAnotherWindow => !GetWindow(_handle, GetWindowCmd.GW_OWNER).IsNull;
-
-   /// <summary>The monitor that holds most of this window.</summary>
-   public Monitor Monitor => Monitor.Holding(_handle);
 
    /// <summary>Where the window is, in physical pixels of the virtual screen.</summary>
    public RECT Bounds
@@ -58,29 +54,15 @@ sealed class TopLevelWindow
       }
    }
 
-   /// <summary>The virtual desktop the window is on, or null for a window pinned to all of them.</summary>
-   public VirtualDesktop? Desktop => VirtualDesktop.FromHwnd((IntPtr)_handle);
-
-   /// <summary>Moves this window to <paramref name="desktop"/>, another process's window too, without switching to that desktop.</summary>
-   public void MoveTo(VirtualDesktop desktop) => VirtualDesktop.MoveToDesktop((IntPtr)_handle, desktop);
-
-   /// <summary>Moves this window to the virtual desktop <paramref name="other"/> is on.</summary>
-   public void MoveToTheDesktopOf(TopLevelWindow other) =>
-      VirtualDesktop.MoveToDesktop((IntPtr)_handle,
-                                   other.Desktop ?? throw new InvalidOperationException($"'{other.Title}' is pinned to every virtual desktop, so it has no one desktop to move to."));
-
-   /// <summary>The window's title, place and desktop, as the tools report them.</summary>
+   /// <summary>The window's title and place, as the tools report them.</summary>
    public string Description
    {
       get
       {
          var bounds = Bounds;
-         return $"'{Title}' at ({bounds.left}, {bounds.top}), {bounds.Width}x{bounds.Height}, on {DesktopByNumber}";
+         return $"'{Title}' at ({bounds.left}, {bounds.top}), {bounds.Width}x{bounds.Height}";
       }
    }
-
-   /// <summary>The virtual desktop the window is on, by its number, as Windows' Task View counts them: <c>Desktop 2</c>, or <c>every desktop</c> for a pinned window.</summary>
-   public string DesktopByNumber => Desktop is {} desktop ? $"Desktop {Array.FindIndex(VirtualDesktop.GetDesktops(), it => it.Id == desktop.Id) + 1}" : "every desktop";
 
    /// <summary>Restores the window if it's minimized or maximized, and gives it <paramref name="bounds"/>, in physical pixels.</summary>
    public void MoveTo(RECT bounds)
