@@ -12,35 +12,14 @@ All notable changes to Claude Sessions are documented here. The format follows
   window, with the focus in it. Cloyd then brings the window forward. A file outside the project, such as a worktree's,
   opens too. A Ctrl+click in Cloyd's picker opens one in the background, leaving the focus in Cloyd, and the picker
   marks the files open in the project's editors.
-- **Tools > Show the Project in Cloyd, Ctrl+Alt+Shift+Y.** It brings the project's window in Cloyd forward, or opens it
-  when you closed it, as opening the project does. A Cloyd window on another virtual desktop stays there, as it does when
-  the project opens. Pressed again in Cloyd's window, the same keys open Cloyd's session history picker.
 
 ### Fixed
 - **Opening a solution leaves its Rider window on the desktop where it opens.** Claude Sessions used to move the
   visible window back to the virtual desktop it occupied when the IDE last closed, even on an ordinary launch.
 
-### Changed
-- **The plugin says Cloyt, not Cloyd.** The action is now Tools > Show the Project in Cloyt, still Ctrl+Alt+Shift+Y,
-  with the id `dev.magnus.claudesessions.ShowTheProjectInCloyt`: a keymap of your own that bound the old id,
-  `dev.magnus.claudesessions.ShowTheProjectInCloyd`, is to bind the new one. The plugin's description, its
-  notifications and what it writes to the IDE's log say Cloyt, as the application beside the IDE is called since
-  2026-12-11.
-- **Cloyd is run as Cloyt's UI, where Cloyt installs it.** Claude Sessions runs `cloyt-ui.exe` in
-  `%LOCALAPPDATA%\Cloyt\bin\ui`, where Cloyt's switch to its new names moved it, not `Cloyd.exe` in
-  `%LOCALAPPDATA%\Cloyd\bin`. A Cloyd installed only in the old place no longer shows the projects, and the notification
-  says that Cloyd isn't installed.
-- **While Cloyd's Projects Dashboard is open, opening a project opens no Cloyd window.** Claude Sessions now tells
-  Cloyd why it asks for the project's window: because the project opened, or because you chose Show the Project in
-  Cloyd. While the dashboard is open, Cloyd shows the project there and leaves its window closed. Show the Project in
-  Cloyd still opens it. A Cloyd from before 2026-11-24 opens the window as before.
-- **The sessions show in Cloyd, beside the IDE.** As a project opens, Claude Sessions has Cloyd show the project's
-  window: Cloyd is an application of its own, with a window for each project, whose tabs each show a Claude Code
-  session in its terminal. The sessions the tool window showed until now run on in their session hosts, and Cloyd shows
-  them. Cloyd runs outside the IDE, so its windows stay open as the IDE exits or restarts. Its window comes in front of
-  the IDE's as you open the project. When Cloyd isn't installed, or doesn't show the window, a notification says why.
-
 ### Removed
+- **Opening a project no longer brings up Cloyt.** The Tools menu entry and Ctrl+Alt+Shift+Y shortcut are gone.
+- **IDE restarts are manual.** The local API still opens files and reports project windows and open editors.
 - **The Claude Sessions tool window, its chats, and the session history picker.** Cloyd shows the sessions in its own
   windows, for now as their terminals alone: the chat comes back in Cloyd later. The **+**, the history button and
   Ctrl+Alt+Shift+Y go with them.

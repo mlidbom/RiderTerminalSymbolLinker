@@ -15,8 +15,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\StandInForCloytUi\StandInForCloytUi.csproj" ReferenceOutputAssembly="false"
-                      SkipGetTargetFrameworkProperties="true" OutputItemType="Content" CopyToOutputDirectory="PreserveNewest" />
     <!-- The fixture solution's source generator, for its DLL, which every copy of the fixture solution gets: see
          SandboxRider.CopyTheFixtureSolutionTo. -->
     <ProjectReference Include="..\..\tests\RiderTerminalSymbolLinker.FixtureSourceGenerator\RiderTerminalSymbolLinker.FixtureSourceGenerator.csproj" />

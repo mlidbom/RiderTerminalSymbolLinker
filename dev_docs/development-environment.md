@@ -1,8 +1,6 @@
 # The development environment
 
-What the plugins are built, checked and deployed with: the symbol linker, and Claude Sessions
-([how it works](claude-sessions.md)), with Cloyt's UI, which Claude Sessions runs and which is developed in Cloyt's repository,
-`C:\Dev\Cloyt`, since 2026-11-23 (`C:/Dev/Cloyt/dev_docs/ui/developing-the-ui.md`).
+The sandbox builds, checks and deploys the Terminal Symbol Linker and [Claude Sessions](claude-sessions.md).
 The commands are in `dotnet run --project tools/RiderTerminalSymbolLinker.DevelopmentTools`, which lists them.
 
 ## Building
@@ -65,9 +63,6 @@ is checked in this Rider too: what it uses is the JetBrains platform’s APIs, s
   and description, which the changelog edits).
   Once, right after the sandbox started, a replaced jar wasn't noticed, nor any change after it, until a restart
   (2026-11-17): not seen since, and not understood.
-- **The stand-in for Cloyt's UI:** `CLOYT_UI_PROGRAM_FOLDER` points at `stand-in-for-cloyt-ui` under the sandbox folder. Its
-  `cloyt-ui.exe` records the arguments Claude Sessions passes when a project opens or Magnus asks to show it, in
-  `requests` beside it.
 - **JVM options of its own:** `rider64.exe.vmoptions` in the sandbox's folder, which `RIDER_VM_OPTIONS` names, holds
   `-Xmx2048m`, the installation's default heap. Without it, Rider's launcher reads the everyday Riders'
   `%APPDATA%\JetBrains\Rider2026.3\rider64.exe.vmoptions` wherever `idea.config.path` points, and the sandbox ran with
@@ -92,15 +87,15 @@ reload of the plugin, whose unloading stops the server on the EDT.
   which rows a picker shows. The links report what a click did through `LinkClickOutcomes`, which nothing listens to
   outside the sandbox. The `sandbox state|links|click|picker` commands call it.
 - **Claude Sessions',** `dev.magnus.claudesessions.observation.ObservationChannel` on 23872, tells when its build
-  started, which projects and files are open and where the editor caret is. It can ask the IDE to reload the plugins or perform Tools > Show the Project in Cloyt.
+  started, which projects and files are open and where the editor caret is. It also asks the IDE to reload the plugins.
 
 ## The specifications
 
 The specifications of Cloyt's UI, and where their time goes, are in `C:/Dev/Cloyt/dev_docs/ui/developing-the-ui.md`.
 
 Run `dotnet test tests/RiderTerminalSymbolLinker.Specifications` to check the symbol linker's links and what a click
-does in the fixture solution. The Claude Sessions specifications check the command line of Cloyt's UI, opening files through
-the IDE’s local API, and restarting the IDE with its windows back. A run starts a stopped sandbox
+does in the fixture solution. The Claude Sessions specifications check opening files, listing windows and
+keeping the project window on its desktop. A run starts a stopped sandbox
 and stops it at the end to release its memory. A
 sandbox that `sandbox start` started is left running, and gets the working tree's build reloaded, so a run takes
 seconds: start it so for a stretch of work, and `sandbox stop` it when the work is done. Every click starts with no
@@ -129,12 +124,6 @@ re-highlights old output.
 - **The sandbox's Claude Sessions announces its local API in a folder of its own,** which
   `dev.magnus.claudesessions.localApi.announcements` names in its `idea.properties`: so that Magnus's tools and IDEs
   recognize only their own IDEs.
-- **A story can crash the sandbox Rider, or have it restart itself:** `SandboxRider.Kill` ends its process tree, as a
-  crash would, and `SandboxRider.FollowItsRestart` follows a restart Rider makes itself, through Claude Sessions'
-  `POST /restart`, to the process whose local API announces itself next.
-- **A story can open more solutions:** `SandboxRider.AnotherCopyOfTheFixtureSolution` copies the fixture solution into
-  a folder of its own, and `OpenAlso` hands it to the running sandbox, which opens it in a window of its own
-  (`confirmOpenNewProject2` is "new window" in its settings). The story ends the sandbox before deleting the copies and reopens the fixture solution.
 
 ## Deploying to Magnus's IDEs
 
@@ -145,8 +134,6 @@ one's folder under `%APPDATA%\JetBrains` (Rider since 2026-11-17, IDEA and PyCha
 each reloads a plugin without a restart when it next looks at its plugins folder, expected when he switches to its
 window. The deploy says for each IDE whether it does, or needs a restart: a plugin new to an IDE always does.
 
-The build and installation of Cloyt’s UI are owned by `C:/Dev/Cloyt/src/publish.ps1`. Its development environment is described
-in `C:/Dev/Cloyt/dev_docs/ui/developing-the-ui.md`.
 
 **A build that needs a restart isn't put into a running IDE that reloads,** and the deploy says `DIDN'T DEPLOY`, and
 `--dry-run` says `CLOSE <IDE> FIRST`. Such a build adds or removes a file, or changes what its plugin.xml registers, and

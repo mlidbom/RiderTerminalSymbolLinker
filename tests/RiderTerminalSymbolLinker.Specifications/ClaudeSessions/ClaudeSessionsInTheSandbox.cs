@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Text.Json.Nodes;
 using RiderTerminalSymbolLinker.DevelopmentTools.Riders;
@@ -6,8 +5,7 @@ using RiderTerminalSymbolLinker.DevelopmentTools.Riders;
 namespace RiderTerminalSymbolLinker.Specifications.ClaudeSessions;
 
 /// <summary>
-///   Claude Sessions in the sandbox Rider, as the specifications see and drive it: the local API through which other
-///   tools open files, see the IDE's windows and restart it. Each story starts with the fixture solution open.
+///   Claude Sessions in the sandbox Rider, reached through its local API and development observation channel.
 /// </summary>
 public sealed class ClaudeSessionsInTheSandbox
 {
@@ -17,9 +15,6 @@ public sealed class ClaudeSessionsInTheSandbox
 
    /// <summary>The fixture solution's folder in the sandbox: its project's folder, as the IDE and Cloyt name it.</summary>
    public string ProjectFolder => Path.GetDirectoryName(_sandbox.FixtureSolution)!;
-
-   /// <summary>The process the sandbox Rider runs as.</summary>
-   public int SandboxProcessId => _sandbox.ProcessId;
 
    JsonNode FixtureProject => _sandbox.ClaudeSessionsObservation.State()["projects"]!.AsArray()
                                       .Single(it => Path.GetFullPath(it!["basePath"]!.GetValue<string>()) == ProjectFolder)!;
@@ -47,13 +42,6 @@ public sealed class ClaudeSessionsInTheSandbox
                    : null;
       }
    }
-
-   /// <summary>Performs Tools &gt; Show the Project in Cloyt, as the user would in the open project.</summary>
-   public void AskToShowTheProjectInCloyt() =>
-      _sandbox.ClaudeSessionsObservation.Perform(ClaudeSessionsObservationChannel.ShowTheProjectInCloyt);
-
-   /// <summary>Captures subsequent invocations, including a project reopening while Rider restarts.</summary>
-   public RecordedCloytUiCommands RecordCloytUiCommands() => new(_sandbox.CloytUiCommand.RecordedArgumentsFolder);
 
    /// <summary>
    ///   The file in which the sandbox Rider's Claude Sessions announces its local API to other tools on the machine:
@@ -86,77 +74,10 @@ public sealed class ClaudeSessionsInTheSandbox
       return ((int)answer.StatusCode, text.Length > 0 ? JsonNode.Parse(text) : null);
    }
 
-   /// <summary>
-   ///   Follows the sandbox Rider through a restart it makes itself, as <c>POST /restart</c> has it do, from the process
-   ///   <paramref name="before"/> it ran as, and returns once it runs again with the fixture solution open.
-   /// </summary>
-   public void FollowTheIdesRestart(int before)
+   /// <summary>Closes the sandbox and opens the fixture solution again through the ordinary Rider launcher.</summary>
+   public void ReopenTheFixtureSolution()
    {
-      _sandbox.FollowItsRestart(before, _sandbox.FixtureSolution);
-   }
-
-   /// <summary>
-   ///   Waits until the sandbox Rider runs no background tasks that it would ask to confirm a restart for, as it does
-   ///   while it opens a solution: asked then, its 'Confirm Exit' question stays until it is answered, which nobody can on
-   ///   its desktop.
-   /// </summary>
-   public void WaitUntilItWouldRestartWithoutAsking() => _sandbox.WaitUntilItWouldExitWithoutAsking();
-
-   /// <summary>
-   ///   Has the sandbox Rider restart itself through Claude Sessions' local API, as the tool for restarting Rider does, and
-   ///   returns once it runs again with the fixture solution open: its other solutions may still be opening.
-   /// </summary>
-   public void RestartTheIdeThroughItsLocalApi()
-   {
-      var before = SandboxProcessId;
-      WaitUntilItWouldRestartWithoutAsking();
-      var asked = AskTheLocalApi("POST", "/restart", new { why = "A specification restarts it", askedBy = "the specifications" }, withTheToken: true);
-      if(asked.Status != 202) throw new InvalidOperationException($"The IDE refused to restart: {asked.Status} {asked.Body}");
-      FollowTheIdesRestart(before);
-   }
-
-   /// <summary>The folders of the projects whose windows the sandbox Rider shows, as Claude Sessions' <c>GET /windows</c> tells of them, in order.</summary>
-   public IReadOnlyList<string> ProjectWindows =>
-      [.. AskTheLocalApi("GET", "/windows").Body!["windows"]!.AsArray().Select(it => Path.GetFullPath(it!["project"]!.GetValue<string>())).Order(StringComparer.OrdinalIgnoreCase)];
-
-   /// <summary>
-   ///   Opens a fresh copy of the fixture solution, in a folder of its own named <paramref name="name"/>, in a window of
-   ///   its own, and returns its folder. <see cref="CloseTheCopiesOfTheFixtureSolution"/> closes it, for the next story.
-   /// </summary>
-   public string OpenAnotherCopyOfTheFixtureSolution(string name)
-   {
-      var solution = _sandbox.AnotherCopyOfTheFixtureSolution(name);
-      _sandbox.OpenAlso(solution);
-      return Path.GetDirectoryName(solution)!;
-   }
-
-   /// <summary>
-   ///   Ends the launchers that handed the copies of the fixture solution to the sandbox Rider, once their windows show:
-   ///   one that stayed was there as Rider restarted, and held the solutions folder.
-   /// </summary>
-   public void EndTheLaunchersOfTheCopies() => _sandbox.EndTheLaunchersOfOtherSolutions();
-
-   /// <summary>
-   ///   Closes the copies of the fixture solution <see cref="OpenAnotherCopyOfTheFixtureSolution"/> opened as
-   ///   <paramref name="names"/>: ends the sandbox Rider, deletes the copies, so that Rider doesn't open them again, and starts it again with the fixture solution alone.
-   ///   Killed, not stopped: closed one window after the other, Rider showed its Rider Home window in place of the last,
-   ///   and didn't exit (2026-11-19).
-   /// </summary>
-   public void CloseTheCopiesOfTheFixtureSolution(params string[] names)
-   {
-      _sandbox.Kill();
-      foreach(var name in names) _sandbox.DeleteTheCopyOfTheFixtureSolution(name);
+      _sandbox.Stop();
       _sandbox.Start(_sandbox.FixtureSolution);
-   }
-
-   /// <summary>Waits until <paramref name="condition"/> holds, for as long as <paramref name="itMayTake"/>.</summary>
-   public static void WaitUntil(Func<bool> condition, string whatItWaitsFor, TimeSpan itMayTake)
-   {
-      var stopwatch = Stopwatch.StartNew();
-      while(!condition())
-      {
-         if(stopwatch.Elapsed > itMayTake) throw new TimeoutException($"Gave up after {itMayTake} waiting for {whatItWaitsFor}.");
-         Thread.Sleep(250);
-      }
    }
 }

@@ -10,6 +10,9 @@ click jumps to the symbol's declaration, or opens the file. Helpful for working 
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/mlidbom)
 
+The companion Claude Sessions plugin in this repository opens links from Cloyt in the IDE.
+Its [local API](dev_docs/claude-sessions.md) also reports open project windows and editor files.
+
 ## Screenshots
 
 <p align="center">

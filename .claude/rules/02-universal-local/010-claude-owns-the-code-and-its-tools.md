@@ -16,7 +16,7 @@ under "The tools you develop with are yours, as a product". Today they are:
 - the sandbox Rider, `dotnet run --project tools/RiderTerminalSymbolLinker.DevelopmentTools -- sandbox`, which lists
   its commands: a Rider of its own, on a desktop nobody sees, that runs this working tree's builds on
   `tests/RiderTerminalSymbolLinker.FixtureSolution`, with the .NET Analysis&Refactoring MCP build Magnus's Riders run
-  unless told to run the Marketplace's, and a stand-in for Cloyt's UI that records its arguments. It reloads a new build in a
+  unless told to run the Marketplace's. It reloads a new build in a
   second, and tells through each plugin's development observation channel what the plugin does;
 - the specifications that check that in the sandbox, `dotnet test tests/RiderTerminalSymbolLinker.Specifications`, in
   seconds once the sandbox runs;
@@ -31,7 +31,7 @@ What you add to develop or verify the plugins joins the list.
 **What stays Magnus's:**
 
 - **What each plugin does for its users:** what the symbol linker links, what a click does, what it shows, and which
-  Riders and which MCP plugin it requires; what Claude Sessions does with the sessions, what it shows, and which IDEs it
+  Riders and which MCP plugin it requires; how Claude Sessions opens code and which IDEs it
   runs in. A change there is a feature, agreed with him first. Code added for development must change nothing a user
   could notice; if you can't tell whether one could, ask.
 - **Publishing:** a release tag publishes to the Marketplace, so it waits for his word, as

@@ -74,10 +74,7 @@ public sealed class SandboxRider
       _plugins = new GradleSandbox();
       _everyday = new EverydayRider(rider);
       _mcpTools = new McpToolsBuilds(Path.Combine(_root, "mcp-tools"));
-      CloytUiCommand = new StandInForCloytUi(Path.Combine(_root, "stand-in-for-cloyt-ui"));
    }
-
-   public StandInForCloytUi CloytUiCommand { get; }
 
    /// <summary>
    ///   The desktop the sandbox Rider runs on, and its windows show on, which nobody sees. <c>ClaudeTooling.exe window
@@ -103,7 +100,6 @@ public sealed class SandboxRider
    string ProcessFile => Path.Combine(_root, "running-process.txt");
    string PluginsFolder => Path.Combine(_root, "plugins");
    string McpPluginFolder => Path.Combine(PluginsFolder, GradleSandbox.McpPluginFolderName);
-   bool RunsThisStandIn => RecordedCloytUiFolder == CloytUiCommand.Folder && CloytUiCommand.HasThisBuild;
 
    bool HasEveryPlugin => OurPlugin.All.All(it => Directory.Exists(Path.Combine(PluginsFolder, it.Name))) && Directory.Exists(McpPluginFolder);
 
@@ -175,8 +171,7 @@ public sealed class SandboxRider
 
    /// <summary>Why the running sandbox can't take this install without a restart, or null when it can.</summary>
    string? WhyTheRunningSandboxMustRestart(string mcpPlugin) =>
-      !RunsThisStandIn ? "the running sandbox uses a different stand-in for Cloyt's UI"
-    : !FolderMirror.HoldTheSame(mcpPlugin, McpPluginFolder) ? "a running Rider can't reload the MCP's plugin"
+      !FolderMirror.HoldTheSame(mcpPlugin, McpPluginFolder) ? "a running Rider can't reload the MCP's plugin"
     : File.Exists(FixtureCopiedFromFile) && File.ReadAllText(FixtureCopiedFromFile) != TheFixtureSolutionsFingerprint() ? "the fixture solution changed, and a fresh copy of it opens when the sandbox starts"
     : null;
 
@@ -221,11 +216,9 @@ public sealed class SandboxRider
    /// </summary>
    public void Start(string? solution = null)
    {
-      if(IsRunning && !RunsThisStandIn) Stop();
       if(!IsRunning)
       {
          if(!HasEveryPlugin) Install();
-         CloytUiCommand.InstallForStartup();
          if(solution is null)
          {
             CopyTheFixtureSolution();
@@ -236,7 +229,7 @@ public sealed class SandboxRider
          WriteTheFoldersFile();
          WriteTheJvmOptionsFile();
          var process = Launch(solution);
-         Record(process, CloytUiCommand.Folder);
+         Record(process);
       } else if(solution is not null)
       {
          Launch(solution); // A second launch hands the solution to the running sandbox and exits.
@@ -313,8 +306,7 @@ public sealed class SandboxRider
    ///   it does while it opens a solution, for <see cref="HowLongStoppingMayTake"/> at most: asked then, it shows its
    ///   'Confirm Exit' question, which stayed until it was answered (2026-12-11).
    /// </summary>
-   /// <remarks>Waited out without failing: <see cref="Stop"/> ends a Rider that doesn't exit, and a restart that doesn't come fails on its own.</remarks>
-   public void WaitUntilItWouldExitWithoutAsking()
+   void WaitUntilItWouldExitWithoutAsking()
    {
       var waiting = Stopwatch.StartNew();
       while(RunsTasksThatHoldOffAnExit() && waiting.Elapsed < HowLongStoppingMayTake) Thread.Sleep(500);
@@ -355,38 +347,11 @@ public sealed class SandboxRider
       return running.HasExited;
    }
 
-   /// <summary>
-   ///   Follows the sandbox Rider through a restart it makes itself, as Claude Sessions' <c>POST /restart</c> has it do,
-   ///   from the process <paramref name="before"/> it ran as, which has just been asked to restart: waits until that one
-   ///   has exited, and the Rider it restarted as has announced Claude Sessions' local API, as it does once a project has
-   ///   opened, takes that one as the sandbox's, and returns once the MCP server answers with <paramref name="solution"/>
-   ///   loaded and indexed, as <see cref="Start"/> does.
-   /// </summary>
-   public void FollowItsRestart(int before, string solution)
-   {
-      // The Rider it restarts as starts once this one has exited, which takes seconds.
-      var askedAbout = DateTime.Now.AddSeconds(-1);
-      WaitUntil(() => Process.GetProcesses().All(it => it.Id != before), HowLongStoppingMayTake, $"the sandbox Rider, process {before}, to exit as it restarts");
-      Process? restarted = null;
-      WaitUntil(() => (restarted = TheRiderThatAnnouncedClaudeSessionsLocalApi(startedAfter: askedAbout)) is not null, HowLongStartingMayTake, "the restarted sandbox Rider to announce Claude Sessions' local API");
-      var announced = restarted!;
-      Record(announced, RecordedCloytUiFolder);
-      WaitUntil(() => ShowsAWindow(announced), HowLongStartingMayTake, "the restarted sandbox Rider to show a window");
-      WaitUntil(() => TheMcpServerHasIndexed(solution), HowLongStartingMayTake, $"the MCP server on port {McpPort} to answer with {solution} loaded and indexed");
-      PlaceWindows();
-   }
-
-   /// <summary>
-   ///   The Rider started after <paramref name="startedAfter"/> whose Claude Sessions announced its local API in the
-   ///   sandbox, or null while none has: an announcement a killed Rider left names a process that has exited, or, as
-   ///   Windows reuses process ids, another one.
-   /// </summary>
-   Process? TheRiderThatAnnouncedClaudeSessionsLocalApi(DateTime startedAfter) =>
-      !Directory.Exists(LocalApiAnnouncementsFolder)
-         ? null
-         : Directory.GetFiles(LocalApiAnnouncementsFolder, "*.json")
-                    .Select(TheRunningRiderThatWrote)
-                    .FirstOrDefault(it => it is not null && it.StartTime > startedAfter);
+   /// <summary>The running Rider that announced its local API in the sandbox, if any.</summary>
+   Process? TheRiderThatAnnouncedClaudeSessionsLocalApi() =>
+      Directory.Exists(LocalApiAnnouncementsFolder)
+         ? Directory.EnumerateFiles(LocalApiAnnouncementsFolder, "*.json").Select(TheRunningRiderThatWrote).FirstOrDefault(it => it is not null)
+         : null;
 
    /// <summary>
    ///   The running Rider that wrote <paramref name="announcement"/>, which names it by its process id, or null: when
@@ -402,13 +367,12 @@ public sealed class SandboxRider
          : null;
 
    /// <summary>Ends the sandbox Rider as a crash would, without saving its open windows.</summary>
-   public void Kill()
+   void Kill()
    {
       var running = RunningProcess();
       if(running is null) return;
       running.Kill(entireProcessTree: true);
       running.WaitForExit();
-      EndTheLaunchersOfOtherSolutions();
       File.Delete(ProcessFile);
       // Withdrawn as Claude Sessions would have withdrawn it: Windows reuses the process id it names.
       File.Delete(Path.Combine(LocalApiAnnouncementsFolder, $"{running.Id}.json"));
@@ -452,39 +416,6 @@ public sealed class SandboxRider
       CopyTheFixtureSolutionTo(Path.GetDirectoryName(FixtureSolution)!);
       File.WriteAllText(FixtureCopiedFromFile, TheFixtureSolutionsFingerprint());
    }
-
-   /// <summary>
-   ///   Makes a fresh copy of the fixture solution in a folder of its own, <paramref name="name"/>, beside the one the
-   ///   sandbox opens, for a story that has more than one solution open, and returns its solution file. Stop the sandbox
-   ///   before deleting it with <see cref="DeleteTheCopyOfTheFixtureSolution"/>.
-   /// </summary>
-   public string AnotherCopyOfTheFixtureSolution(string name)
-   {
-      var copy = Path.Combine(SolutionsFolder, name);
-      CopyTheFixtureSolutionTo(copy);
-      return Path.Combine(copy, RepositoryRoot.FixtureSolutionName + ".slnx");
-   }
-
-   /// <summary>Deletes the copy of the fixture solution <see cref="AnotherCopyOfTheFixtureSolution"/> made as <paramref name="name"/>.</summary>
-   public void DeleteTheCopyOfTheFixtureSolution(string name) => DeleteWithItsReadOnlyFiles(Path.Combine(SolutionsFolder, name));
-
-   /// <summary>
-   ///   Opens <paramref name="solution"/> in the running sandbox, in a window of its own. The launcher hands it to the
-   ///   running Rider, and should exit then; one for a third solution stayed, and held the solutions folder
-   ///   (2026-11-19): end it with <see cref="EndTheLaunchersOfOtherSolutions"/> once the solution's window shows, and
-   ///   <see cref="Kill"/> ends those still running.
-   /// </summary>
-   public void OpenAlso(string solution) => _launchersOfOtherSolutions.Add(Launch(solution));
-
-   /// <summary>Ends the launchers <see cref="OpenAlso"/> started that still run, as they have handed their solutions on.</summary>
-   public void EndTheLaunchersOfOtherSolutions()
-   {
-      foreach(var launcher in _launchersOfOtherSolutions.Where(it => !it.HasExited)) launcher.Kill(entireProcessTree: true);
-      _launchersOfOtherSolutions.Clear();
-   }
-
-   /// <summary>The launchers <see cref="OpenAlso"/> started, which may still run.</summary>
-   readonly List<Process> _launchersOfOtherSolutions = [];
 
    /// <summary>
    ///   Copies the fixture solution to <paramref name="copy"/>, replacing what is there, with its source generator's DLL
@@ -543,8 +474,6 @@ public sealed class SandboxRider
    /// <summary>Sets the paths inherited by the sandbox Rider and any additional solution launchers.</summary>
    void TakeTheSandboxsEnvironment()
    {
-      Environment.SetEnvironmentVariable("CLAUDE_SESSIONS_LOCAL_API_FOLDER", LocalApiAnnouncementsFolder);
-      Environment.SetEnvironmentVariable(StandInForCloytUi.VariableNamingItsFolder, CloytUiCommand.Folder);
       // The sandbox is in the user's home folder, which is a git repository: without a ceiling, git takes the solutions in
       // the sandbox for part of it.
       Environment.SetEnvironmentVariable("GIT_CEILING_DIRECTORIES", _root);
@@ -588,20 +517,14 @@ public sealed class SandboxRider
    void WriteTheJvmOptionsFile() => File.WriteAllLines(JvmOptionsFile, ["-Xmx2048m"]);
 
    /// <summary>
-   ///   The sandbox's frontend process, which owns its windows, unless it has exited: the one the tools recorded as they
-   ///   started it or followed its restart, or else the Rider that announced Claude Sessions' local API in the sandbox,
-   ///   which is then recorded.
+   ///   The sandbox Rider recorded by the tools, or the running Rider that announced itself in the sandbox
+   ///   when the recorded process is gone.
    /// </summary>
-   /// <remarks>
-   ///   A restart the tools didn't follow, such as a <c>POST /restart</c> asked by hand, leaves the recorded process
-   ///   gone and the sandbox running as another: <c>sandbox stop</c> then said it had stopped the sandbox, and left it
-   ///   holding its 4.6 GB (2026-11-24).
-   /// </remarks>
    Process? RunningProcess()
    {
       if(TheRecordedProcess() is {} recorded) return recorded;
-      if(TheRiderThatAnnouncedClaudeSessionsLocalApi(startedAfter: DateTime.MinValue) is not {} announced) return null;
-      Record(announced, RecordedCloytUiFolder);
+      if(TheRiderThatAnnouncedClaudeSessionsLocalApi() is not {} announced) return null;
+      Record(announced);
       return announced;
    }
 
@@ -615,13 +538,7 @@ public sealed class SandboxRider
    }
 
    /// <summary>Records <paramref name="process"/> in <see cref="ProcessFile"/> as the sandbox's, by its id and its start, as Windows reuses ids.</summary>
-   void Record(Process process, string? cloytUiFolder) => File.WriteAllText(ProcessFile, $"{process.Id};{process.StartTime.Ticks};{cloytUiFolder}");
-
-   /// <summary>
-   ///   A restart inherits <see cref="StandInForCloytUi.VariableNamingItsFolder"/>. Older sandbox launchers recorded only the
-   ///   process id and start time.
-   /// </summary>
-   string? RecordedCloytUiFolder => File.Exists(ProcessFile) ? File.ReadAllText(ProcessFile).Split(';', 3).ElementAtOrDefault(2) : null;
+   void Record(Process process) => File.WriteAllText(ProcessFile, $"{process.Id};{process.StartTime.Ticks}");
 
    /// <summary>Whether <paramref name="process"/> shows a window on the sandbox's <see cref="Desktop"/>, apart from its splash screen.</summary>
    static bool ShowsAWindow(Process process) => Desktop.Run(() => FramesOf(process).Count > 0);

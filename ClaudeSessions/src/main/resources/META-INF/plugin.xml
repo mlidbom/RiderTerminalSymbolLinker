@@ -1,11 +1,11 @@
 <idea-plugin>
     <id>dev.magnus.claudesessions</id>
+    <!-- review-naming: Claude Sessions now lists IDE windows and opens files. It manages no Claude Code hsessions. -->
     <name>Claude Sessions</name>
     <vendor email="magnus.lidbom@gmail.com" url="https://github.com/mlidbom/RiderTerminalSymbolLinker">Magnus Lidbom</vendor>
     <description><![CDATA[
-        Shows each project's <a href="https://www.anthropic.com/claude-code">Claude Code</a> sessions in Cloyt, the
-        application beside the IDE with a window for each project: as a project opens, Cloyt shows its window, and every
-        session that ran in it is back, in its folder.
+        Opens files from links in Cloyt at the requested line and column. Reports open project windows and
+        editor files so Cloyt can choose the right IDE and mark open files in its picker.
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
@@ -14,22 +14,9 @@
 
     <!-- defaultExtensionNs, never defaultExtensionPointName: see the symbol linker's plugin.xml. -->
     <extensions defaultExtensionNs="com.intellij">
-        <postStartupActivity implementation="dev.magnus.claudesessions.cloytui.ShowTheProjectInCloyt"/>
         <postStartupActivity implementation="dev.magnus.claudesessions.api.LocalApiStartup"/>
-        <!-- What the plugin tells the user, such as that Cloyt didn't show the project's window. -->
-        <notificationGroup id="Claude Sessions" displayType="BALLOON"/>
         <!-- The development observation channel: it listens only where a system property asks it to, in the sandbox
              IDE of the development tools. -->
         <postStartupActivity implementation="dev.magnus.claudesessions.observation.ObservationStartup"/>
     </extensions>
-
-    <actions>
-        <!-- The way from the IDE to the project's window in Cloyt. Ctrl+Alt+Shift+Y was the IDE's session history picker's
-             until 0.2.0, and opens Cloyt's picker in Cloyt's window: so pressed twice, it opens the history. -->
-        <action id="dev.magnus.claudesessions.ShowTheProjectInCloyt" class="dev.magnus.claudesessions.cloytui.ShowTheProjectInCloytAction"
-                text="Show the Project in Cloyt" description="Brings the project's window in Cloyt forward, or opens it when it was closed">
-            <add-to-group group-id="ToolsMenu" anchor="last"/>
-            <keyboard-shortcut keymap="$default" first-keystroke="control alt shift Y"/>
-        </action>
-    </actions>
 </idea-plugin>
