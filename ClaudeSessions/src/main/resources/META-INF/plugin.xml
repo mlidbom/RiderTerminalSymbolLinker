@@ -9,14 +9,13 @@
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
-    <!-- The platform's JNA, through which each project window goes back to its virtual desktop after a restart. -->
+    <!-- JNA supplies the native window handle and virtual desktop reported by GET /windows. -->
     <depends>com.intellij.modules.jna</depends>
 
     <!-- defaultExtensionNs, never defaultExtensionPointName: see the symbol linker's plugin.xml. -->
     <extensions defaultExtensionNs="com.intellij">
         <postStartupActivity implementation="dev.magnus.claudesessions.cloytui.ShowTheProjectInCloyt"/>
         <postStartupActivity implementation="dev.magnus.claudesessions.api.LocalApiStartup"/>
-        <postStartupActivity implementation="dev.magnus.claudesessions.windows.PutTheWindowBackOnItsDesktop"/>
         <!-- What the plugin tells the user, such as that Cloyt didn't show the project's window. -->
         <notificationGroup id="Claude Sessions" displayType="BALLOON"/>
         <!-- The development observation channel: it listens only where a system property asks it to, in the sandbox
@@ -33,8 +32,4 @@
             <keyboard-shortcut keymap="$default" first-keystroke="control alt shift Y"/>
         </action>
     </actions>
-
-    <applicationListeners>
-        <listener class="dev.magnus.claudesessions.windows.RecordTheWindowsDesktopsAsTheIdeExits" topic="com.intellij.ide.AppLifecycleListener"/>
-    </applicationListeners>
 </idea-plugin>

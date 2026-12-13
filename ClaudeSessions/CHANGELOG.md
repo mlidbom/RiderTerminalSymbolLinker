@@ -17,9 +17,8 @@ All notable changes to Claude Sessions are documented here. The format follows
   the project opens. Pressed again in Cloyd's window, the same keys open Cloyd's session history picker.
 
 ### Fixed
-- **Each project's window goes back to its virtual desktop after a restart again.** Since the IDEs' update of
-  2026-11-20 they hid the windows before Claude Sessions recorded where they were, so every window opened on the desktop
-  shown. It now records them as the IDE starts closing, while they still show.
+- **Opening a solution leaves its Rider window on the desktop where it opens.** Claude Sessions used to move the
+  visible window back to the virtual desktop it occupied when the IDE last closed, even on an ordinary launch.
 
 ### Changed
 - **The plugin says Cloyt, not Cloyd.** The action is now Tools > Show the Project in Cloyt, still Ctrl+Alt+Shift+Y,

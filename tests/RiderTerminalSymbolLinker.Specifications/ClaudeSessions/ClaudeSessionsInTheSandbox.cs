@@ -21,12 +21,18 @@ public sealed class ClaudeSessionsInTheSandbox
    /// <summary>The process the sandbox Rider runs as.</summary>
    public int SandboxProcessId => _sandbox.ProcessId;
 
-   /// <summary>
-   ///   The windows Claude Sessions has put back on their virtual desktops as their projects opened, since it started,
-   ///   each with its project's folder, <c>project</c>, and the desktop, <c>desktop</c>: none, while the sandbox runs on a
-   ///   desktop nobody sees, which has no virtual desktops.
-   /// </summary>
-   public IReadOnlyList<JsonNode> WindowsPutBackOnTheirDesktops => [.. _sandbox.ClaudeSessionsObservation.State()["windowsPutBackOnTheirDesktops"]!.AsArray().OfType<JsonNode>()];
+   JsonNode FixtureProject => _sandbox.ClaudeSessionsObservation.State()["projects"]!.AsArray()
+                                      .Single(it => Path.GetFullPath(it!["basePath"]!.GetValue<string>()) == ProjectFolder)!;
+
+   /// <summary>Saves a desktop for the fixture solution in the format earlier builds consumed when its window opened.</summary>
+   public string SaveAPreviousDesktop(Guid desktop)
+   {
+      var folder = Directory.CreateDirectory(Path.Combine(_sandbox.SystemFolder, "claude-sessions", "desktops"));
+      var locationHash = FixtureProject["locationHash"]!.GetValue<string>();
+      var file = Path.Combine(folder.FullName, $"{locationHash}.json");
+      File.WriteAllText(file, new JsonObject { ["desktop"] = desktop.ToString() }.ToJsonString());
+      return file;
+   }
 
    /// <summary>
    ///   The file the fixture solution's selected editor shows, by its path within the solution's folder, such as
@@ -36,9 +42,7 @@ public sealed class ClaudeSessionsInTheSandbox
    {
       get
       {
-         var fixture = _sandbox.ClaudeSessionsObservation.State()["projects"]!.AsArray()
-                               .Single(it => Path.GetFullPath(it!["basePath"]!.GetValue<string>()) == ProjectFolder)!;
-         return fixture["selectedEditor"] is {} editor
+         return FixtureProject["selectedEditor"] is {} editor
                    ? (Path.GetRelativePath(ProjectFolder, editor["file"]!.GetValue<string>()).Replace('\\', '/'), editor["caretLine"]!.GetValue<int>(), editor["caretColumn"]!.GetValue<int>())
                    : null;
       }

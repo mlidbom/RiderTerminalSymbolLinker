@@ -64,8 +64,8 @@ static class Program
                           everyday deploy --restarting-the-ides
                                                       Deploys into the IDEs that don't run, and has the hub restart those
                                                       that run, the build going into each while it's down: for a build
-                                                      that needs a restart, on Magnus's go-ahead. His windows come back on
-                                                      their desktops, and Cloyt shows his sessions. Each IDE's restarter
+                                                      that needs a restart, on Magnus's go-ahead. The IDE reopens its
+                                                      solutions and Cloyt shows his sessions. Each IDE's restarter
                                                       runs everyday deploy --into-the-ides-that-closed, whose log is
                                                       %LOCALAPPDATA%\RiderTerminalSymbolLinkerDevelopment\deploys-restarting-the-ides.log
                           everyday reload RiderTerminalSymbolLinker|ClaudeSessions [<IDE>]

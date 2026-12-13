@@ -29,8 +29,8 @@ is checked in this Rider too: what it uses is the JetBrains platform’s APIs, s
   2026-12-11: "please stop opening windows on my desktop"). What it starts, a restart of itself included, starts there
   too. `ClaudeTooling.exe window capture --desktop DesktopEnvironments.WindowsLookedAt` pictures its windows; the tools
   list them, place them and close them from a thread put on that desktop, as Windows lists a desktop's windows only to
-  its own threads. That desktop has none of Windows' virtual desktops, so the facts of Claude Sessions putting each
-  window back on its virtual desktop after a restart are skipped, saying so.
+  its own threads. That desktop has none of Windows' virtual desktops, so the fact that checks the virtual desktop reported by
+  `GET /windows` is skipped there.
 - **Asked to exit or restart only when it wouldn't ask to confirm it:** while background tasks run, as while it opens a
   solution, Rider answers with its 'Confirm Exit' question, which on 2026-12-11 stayed until someone answered it, and on
   a desktop nobody sees nobody can. So the tools and the specifications wait until Claude Sessions' observation channel
@@ -92,8 +92,7 @@ reload of the plugin, whose unloading stops the server on the EDT.
   which rows a picker shows. The links report what a click did through `LinkClickOutcomes`, which nothing listens to
   outside the sandbox. The `sandbox state|links|click|picker` commands call it.
 - **Claude Sessions',** `dev.magnus.claudesessions.observation.ObservationChannel` on 23872, tells when its build
-  started, which projects and files are open, where the editor caret is, and which windows the IDE put back on their
-  desktops. It can ask the IDE to reload the plugins or perform Tools > Show the Project in Cloyt.
+  started, which projects and files are open and where the editor caret is. It can ask the IDE to reload the plugins or perform Tools > Show the Project in Cloyt.
 
 ## The specifications
 

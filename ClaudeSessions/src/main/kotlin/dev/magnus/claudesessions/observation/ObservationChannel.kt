@@ -22,7 +22,6 @@ import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtil
 import com.sun.net.httpserver.HttpExchange
-import dev.magnus.claudesessions.windows.DesktopsThroughARestart
 import com.sun.net.httpserver.HttpServer
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -36,9 +35,8 @@ import java.util.concurrent.Executors
  *
  * Every endpoint answers JSON:
  *  - `GET /state` — when this build of the plugin started, `startedAt`, the projects open, each with its name and
- *    folder and its selected editor, `selectedEditor`: the file it shows, and the line and column of its caret, from 1,
- *    or null when it has none; the windows it put back on their virtual desktops as their projects opened,
- *    `windowsPutBackOnTheirDesktops`; and whether background tasks run that the IDE asks to confirm an exit for,
+ *    folder, location hash and selected editor, `selectedEditor`: the file it shows, and the line and column of its caret, from 1,
+ *    or null when it has none. It also reports whether background tasks run that the IDE asks to confirm an exit for,
  *    `tasksThatHoldOffAnExit`: asked to exit or restart then, it shows its 'Confirm Exit' question, which on
  *    2026-12-11 stayed until it was answered.
  *  - `POST /plugins/refresh` — has the IDE look at its plugins folder again, so that with `idea.auto.reload.plugins` it
@@ -77,8 +75,9 @@ class ObservationChannel : Disposable {
 
     private fun state(): Map<String, Any?> = mapOf(
         "startedAt" to startedAt,
-        "projects" to ProjectManager.getInstance().openProjects.map { mapOf("name" to it.name, "basePath" to it.basePath, "selectedEditor" to selectedEditorOf(it)) },
-        "windowsPutBackOnTheirDesktops" to DesktopsThroughARestart.windowsPutBackOnTheirDesktops,
+        "projects" to ProjectManager.getInstance().openProjects.map {
+            mapOf("name" to it.name, "basePath" to it.basePath, "locationHash" to it.locationHash, "selectedEditor" to selectedEditorOf(it))
+        },
         "tasksThatHoldOffAnExit" to ProgressManager.getInstance().hasUnsafeProgressIndicator(),
     )
 

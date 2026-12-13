@@ -16,7 +16,6 @@ import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
-import dev.magnus.claudesessions.windows.DesktopsThroughARestart
 import dev.magnus.claudesessions.windows.ProjectWindow
 import java.net.InetAddress
 import java.nio.file.Path
@@ -38,9 +37,8 @@ import java.util.concurrent.Executors
  *    its program and arguments, or left out>}`, and the announcement's token: has the IDE restart itself, as after a
  *    plugin's update, without asking the user to confirm it. It answers 202 once the restart is on its way, or 409 with
  *    `{"error": <why not>}` when a modal dialog is open. The IDE may still ask on the way, as whether to end the
- *    processes that run, and the user may cancel it. Each project's window goes back to its virtual desktop once the
- *    project has opened again, as after every restart ([DesktopsThroughARestart]). Cloyt's hub asks, in its restart
- *    of the IDEs (`C:/Dev/Cloyt/dev_docs/restarting-the-ides.md`).
+ *    processes that run, and the user may cancel it. Cloyt requests this during an IDE restart
+ *    (`C:/Dev/Cloyt/dev_docs/restarting-the-ides.md`).
  *    `beforeItStartsAgain` runs once the IDE has exited, and the IDE starts again once it has ended, as the IDE's updater
  *    applies a patch ([RestartRunningACommand]): the development tools put a build of a plugin in so, which a running
  *    IDE couldn't take.

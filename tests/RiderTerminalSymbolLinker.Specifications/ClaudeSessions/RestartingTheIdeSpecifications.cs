@@ -29,7 +29,8 @@ public class When_a_tool_asks_the_ide_to_restart(When_a_tool_asks_the_ide_to_res
       public readonly (int Status, JsonNode? Body) Asked;
       public readonly int ProcessAfter;
       public readonly JsonNode WindowAfter;
-      public readonly IReadOnlyList<JsonNode> WindowsPutBackOnTheirDesktops;
+      public readonly Guid PreviousDesktop = Guid.NewGuid();
+      public readonly string? DesktopLeftOnRecord;
       public readonly CommandThatRecordsWhetherTheIdeRuns Command;
       public readonly RecordedCloytUiCommands CloytUiCommands;
 
@@ -45,11 +46,17 @@ public class When_a_tool_asks_the_ide_to_restart(When_a_tool_asks_the_ide_to_res
          WithoutTheToken = ide.AskTheLocalApi("POST", "/restart", restart).Status;
          CloytUiCommands = ide.RecordCloytUiCommands();
          ide.WaitUntilItWouldRestartWithoutAsking();
-         Asked = ide.AskTheLocalApi("POST", "/restart", restart, withTheToken: true);
-         ide.FollowTheIdesRestart(ProcessBefore);
-         ProcessAfter = ide.SandboxProcessId;
-         WindowAfter = ide.AskTheLocalApi("GET", "/windows").Body!["windows"]!.AsArray().Single()!;
-         WindowsPutBackOnTheirDesktops = ide.WindowsPutBackOnTheirDesktops;
+         var previousDesktopFile = ide.SaveAPreviousDesktop(PreviousDesktop);
+         try
+         {
+            Asked = ide.AskTheLocalApi("POST", "/restart", restart, withTheToken: true);
+            ide.FollowTheIdesRestart(ProcessBefore);
+            ProcessAfter = ide.SandboxProcessId;
+            WindowAfter = ide.AskTheLocalApi("GET", "/windows").Body!["windows"]!.AsArray().Single()!;
+            if(File.Exists(previousDesktopFile))
+               DesktopLeftOnRecord = JsonNode.Parse(File.ReadAllText(previousDesktopFile))!["desktop"]!.GetValue<string>();
+         }
+         finally { File.Delete(previousDesktopFile); }
       }
    }
 
@@ -61,15 +68,7 @@ public class When_a_tool_asks_the_ide_to_restart(When_a_tool_asks_the_ide_to_res
    [XF] public void with_it_the_restart_is_on_its_way() => story.Asked.Status.Must().Be(202);
    [XF] public void the_ide_restarts_as_another_process() => story.ProcessAfter.Must().Satisfy(it => it != story.ProcessBefore);
    [XF] public void with_its_projects_window_back() => story.WindowAfter["project"]!.GetValue<string>().Must().Be(story.WindowBefore["project"]!.GetValue<string>());
-   [XF(Skip = NoVirtualDesktopsWhereTheSandboxRuns)] public void on_the_virtual_desktop_it_was_on() => story.WindowAfter["desktop"]!.GetValue<string>().Must().Be(story.WindowBefore["desktop"]!.GetValue<string>());
-
-   /// <summary>
-   ///   That Claude Sessions put it there, not the tools, which place the sandbox's windows after a restart too: it recorded
-   ///   no desktop from 2026-11-20 until then, as the IDE had hidden the windows by the time it asked.
-   /// </summary>
-   [XF(Skip = NoVirtualDesktopsWhereTheSandboxRuns)] public void as_claude_sessions_put_it_back_there() =>
-      story.WindowsPutBackOnTheirDesktops.Select(it => (Path.GetFullPath(it["project"]!.GetValue<string>()), it["desktop"]!.GetValue<string>()))
-           .Must().Satisfy(it => it.Contains((story.ProjectFolder, story.WindowBefore["desktop"]!.GetValue<string>())));
+   [XF] public void closing_and_reopening_the_solution_leaves_its_previous_desktop_record_untouched() => story.DesktopLeftOnRecord.Must().Be(story.PreviousDesktop.ToString());
    [XF] public void reopening_the_project_runs_cloyt_ui_with_its_folder_and_the_reason() =>
       story.CloytUiCommands.MustInclude("--project", story.ProjectFolder, "--because", "ideOpenedTheProject");
    [XF] public void the_ides_restarter_ran_the_command_once_the_ide_had_exited() => story.Command.WhatItFound.Must().Be("gone");

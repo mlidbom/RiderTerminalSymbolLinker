@@ -14,8 +14,7 @@ import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 
 /**
- * Windows' virtual desktops, through its documented `IVirtualDesktopManager`: which desktop a window is on, and moving
- * one of this process's own windows to another, as Windows lets a process move only its own.
+ * Reads the virtual desktop a window is on through Windows' documented `IVirtualDesktopManager`.
  *
  * The COM object is made and called on a thread of its own, which joined COM's multithreaded apartment, as COM requires
  * of a thread that calls it. Elsewhere than on Windows there are no virtual desktops to tell of.
@@ -35,13 +34,6 @@ object VirtualDesktops {
     fun desktopOf(window: WindowHandle): VirtualDesktopId? =
         if (!SystemInfo.isWindows) null else onTheComThread { manager.desktopOf(window.hwnd) }
 
-    /**
-     * Moves [window], one of this process's, to [desktop], and returns whether it did: not when the desktop no longer
-     * exists, as after a reboot, or elsewhere than on Windows.
-     */
-    fun move(window: WindowHandle, desktop: VirtualDesktopId): Boolean =
-        SystemInfo.isWindows && onTheComThread { manager.move(window.hwnd, desktop) }
-
     private fun <T> onTheComThread(call: () -> T): T = comThread.submit(Callable(call)).get()
 
     /** The `IVirtualDesktopManager` COM object [pointer] points to: its methods, by their places in its table of methods. */
@@ -51,9 +43,6 @@ object VirtualDesktops {
             val result = _invokeNativeInt(GET_WINDOW_DESKTOP_ID, arrayOf(pointer, window, desktop))
             return if (COMUtils.SUCCEEDED(result) && desktop.toUuid() != NO_DESKTOP) VirtualDesktopId(desktop.toUuid()) else null
         }
-
-        fun move(window: WinDef.HWND, desktop: VirtualDesktopId): Boolean =
-            COMUtils.SUCCEEDED(_invokeNativeInt(MOVE_WINDOW_TO_DESKTOP, arrayOf(pointer, window, Guid.GUID.ByReference(Guid.GUID("{${desktop.value}}")))))
 
         private fun Guid.GUID.toUuid(): UUID = UUID.fromString(toGuidString().removeSurrounding("{", "}"))
     }
@@ -66,9 +55,6 @@ object VirtualDesktops {
 
     /** `GetWindowDesktopId`'s place in the table of methods: after `IUnknown`'s three and `IsWindowOnCurrentVirtualDesktop`. */
     private const val GET_WINDOW_DESKTOP_ID = 4
-
-    /** `MoveWindowToDesktop`'s place in the table of methods. */
-    private const val MOVE_WINDOW_TO_DESKTOP = 5
 
     /** The id `GetWindowDesktopId` gives a window on no desktop, as one not shown: all zeros. */
     private val NO_DESKTOP = UUID(0, 0)

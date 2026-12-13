@@ -30,7 +30,7 @@ dependencies {
             rider(providers.gradleProperty("platformVersion").get())
         }
         zipSigner()
-        // The platform's JNA, to move the IDE's windows back to their virtual desktops through Windows' COM API.
+        // JNA supplies each window's native handle and reads its virtual desktop for GET /windows.
         bundledPlugin("com.intellij.modules.jna")
     }
 }

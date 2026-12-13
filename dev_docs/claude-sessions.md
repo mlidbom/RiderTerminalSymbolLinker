@@ -3,8 +3,7 @@
 Claude Sessions (plugin id `dev.magnus.claudesessions`, Kotlin package `dev.magnus.claudesessions`, Gradle project
 `ClaudeSessions/`) runs `cloyt-ui.exe --project` when a project opens,
 and Cloyt's UI, the .NET application beside the IDEs (`C:/Dev/Cloyt/dev_docs/ui/the-ui-as-a-dotnet-application.md`), shows the project's window. It
-also has the IDE's local API, which Cloyt's UI uses to open files and Cloyt's hub uses to restart the IDE, and puts each
-project window back on its virtual desktop after a restart. It runs in any JetBrains IDE: it uses only the platform and
+also serves the IDE's local API for opening files and restarting the IDE. It runs in any JetBrains IDE and uses only the platform and
 its JNA. Magnus asked for it on 2026-11-17: shutting down 3-8 IDEs with 1-4 Claude sessions each, and starting them all
 again by hand, was a real pain.
 
@@ -20,8 +19,7 @@ Its packages, below `dev.magnus.claudesessions`, which holds what it tells the u
 
 - **`cloytui`:** Cloyt's UI as the plugin reaches it: its program, and the command that has it show a project.
 - **`api`:** the local API through which other tools see the IDE's windows, and have it restart.
-- **`windows`:** the IDE's project windows, their native handles and virtual desktops, and putting each back on its
-  desktop after a restart.
+- **`windows`:** the IDE's project windows, their native handles and their current virtual desktops.
 - **`observation`:** the development observation channel, which only the sandbox IDE runs.
 
 ## Showing each project in Cloyt
@@ -93,13 +91,7 @@ Cloyt's UI opens files and locates windows through this API. Cloyt's hub uses it
 - **`GET /files/opened?project=<the project's folder>`,** for Cloyt's picker of where a link leads, which marks the
   files open in the IDE as the symbol linker's picker does: the full paths of the files open in that project window's
   editors, `{"files": [...]}`, with no token, as it changes nothing; 404 when no window shows the project.
-- **Each project window goes back to its virtual desktop after every restart** (Magnus: "Every restart please :)"):
-  `RecordTheWindowsDesktopsAsTheIdeExits` records each one's desktop as the IDE exits, and
-  `PutTheWindowBackOnItsDesktop` moves it back once its project has opened and its window shows
-  (`DesktopsThroughARestart`). Through Windows' documented `IVirtualDesktopManager` (`VirtualDesktops`), over JNA's COM,
-  on a thread of its own in the multithreaded apartment: it moves only the calling process's own windows, which the
-  IDE's are, so the plugin does it rather than the hub. A desktop gone since is skipped.
-- **Rider keeps each window's place through a restart itself,** so Claude Sessions keeps only its desktop. Checked in
+- **Rider keeps each window's size and position through a restart.** Checked in
   the sandbox on 2026-11-24, when Magnus asked for snapped, maximized and stretched windows to come back as they were:
   maximized came back maximized, and stretched to full height came back at the stretched rectangle, not the one from
   before. Rider records the frame's actual rectangle, and whether it's maximized (`FrameInfoHelper`, in

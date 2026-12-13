@@ -91,6 +91,9 @@ public sealed class SandboxRider
    /// </summary>
    public string LocalApiAnnouncementsFolder => Path.Combine(_root, "local-api-announcements");
 
+   /// <summary>Where the sandbox IDE keeps its caches and other local data.</summary>
+   public string SystemFolder => Path.Combine(_root, "system");
+
    /// <summary>Where solutions to open in the sandbox go. The sandbox trusts everything under it.</summary>
    public string SolutionsFolder => Path.Combine(_root, "solutions");
 
@@ -546,7 +549,7 @@ public sealed class SandboxRider
       File.WriteAllLines(Path.Combine(_root, "idea.properties"),
                          [
                             $"idea.config.path={Forward(_root)}/config",
-                            $"idea.system.path={Forward(_root)}/system",
+                            $"idea.system.path={Forward(SystemFolder)}",
                             $"idea.plugins.path={Forward(PluginsFolder)}",
                             $"idea.log.path={Forward(_root)}/log",
                             "idea.auto.reload.plugins=true",
