@@ -97,8 +97,11 @@ public sealed class TheSandboxWithTheFixtureSolution : IDisposable
    public void ClosePicker() => _sandbox.SymbolLinkerObservation.ClosePicker();
 
    /// <summary>The texts of the links the plugin makes in <paramref name="line"/>, each with its kind: symbol or file.</summary>
-   public IReadOnlyList<(string Text, string Kind)> LinksIn(string line) =>
-      [.. _sandbox.SymbolLinkerObservation.Links(line)["links"]!.AsArray().Select(it => (it!["text"]!.GetValue<string>(), it["kind"]!.GetValue<string>()))];
+   public IReadOnlyList<(string Text, string Kind)> LinksIn(string line)
+   {
+      WaitUntilTheSolutionIsReady();
+      return [.. _sandbox.SymbolLinkerObservation.Links(line)["links"]!.AsArray().Select(it => (it!["text"]!.GetValue<string>(), it["kind"]!.GetValue<string>()))];
+   }
 
    /// <summary>
    ///   Edits <paramref name="file"/>, a path in the fixture solution, in the sandbox's copy of it, as a user saving an edit
