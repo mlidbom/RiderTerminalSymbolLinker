@@ -55,7 +55,7 @@ public sealed class SandboxRider
    static readonly TimeSpan HowLongStartingMayTake = TimeSpan.FromMinutes(5);
    static readonly TimeSpan HowLongStoppingMayTake = TimeSpan.FromMinutes(2);
 
-   static readonly HttpClient McpServerClient = new() { Timeout = TimeSpan.FromSeconds(5) };
+   static readonly HttpClient McpServerClient = new() { Timeout = Timeout.InfiniteTimeSpan };
 
    readonly RiderInstallation _rider;
    readonly GradleSandbox _plugins;
@@ -252,11 +252,23 @@ public sealed class SandboxRider
    }
 
    /// <summary>
-   ///   Waits until the MCP server on <see cref="McpPort"/> finds a declaration of <paramref name="qualifiedName"/>, such
-   ///   as one that an edit of the open solution's files has just added: the server takes such an edit in within seconds.
+   ///   Waits for Royder to see <paramref name="symbol"/> in <see cref="FixtureSolution"/>, in
+   ///   <paramref name="generatedFile"/> when given. Every probe shares the deadline for the declaration to appear.
    /// </summary>
-   public void WaitUntilItsMcpDeclares(string qualifiedName) =>
-      WaitUntil(() => TheMcpServerDeclares(qualifiedName), TimeSpan.FromSeconds(30), $"the MCP server on port {McpPort} to find a declaration of {qualifiedName}");
+   public void WaitUntilItsMcpDeclares(string symbol, string? generatedFile = null)
+   {
+      var timeout = TimeSpan.FromSeconds(30);
+      using var deadline = new CancellationTokenSource(timeout);
+      try
+      {
+         while(!TheMcpServerDeclares(symbol, generatedFile, deadline.Token))
+            Task.Delay(TimeSpan.FromMilliseconds(500), deadline.Token).GetAwaiter().GetResult();
+      }
+      catch(OperationCanceledException error) when(deadline.IsCancellationRequested)
+      {
+         throw new TimeoutException($"Royder did not report {symbol} in {FixtureSolution} within {timeout}.", error);
+      }
+   }
 
    /// <summary>
    ///   Has the running sandbox reload <paramref name="plugin"/> as it is, as it does a new build, and returns once the
@@ -636,7 +648,8 @@ public sealed class SandboxRider
    {
       try
       {
-         return McpServerClient.GetStringAsync($"http://127.0.0.1:{McpPort}/health").GetAwaiter().GetResult();
+         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+         return McpServerClient.GetStringAsync($"http://127.0.0.1:{McpPort}/health", deadline.Token).GetAwaiter().GetResult();
       }
       catch(HttpRequestException exception) when(exception.HttpRequestError == HttpRequestError.ConnectionError)
       {
@@ -644,8 +657,7 @@ public sealed class SandboxRider
       }
    }
 
-   /// <summary>Whether the MCP server's <c>go_to_definition</c> finds a declaration of <paramref name="qualifiedName"/>.</summary>
-   static bool TheMcpServerDeclares(string qualifiedName)
+   bool TheMcpServerDeclares(string symbol, string? generatedFile, CancellationToken cancellation)
    {
       var request = new JsonObject
       {
@@ -655,16 +667,23 @@ public sealed class SandboxRider
          ["params"] = new JsonObject
          {
             ["name"] = "go_to_definition",
-            ["arguments"] = new JsonObject { ["symbolName"] = qualifiedName, ["format"] = "json" }
+            ["arguments"] = new JsonObject { ["solutionName"] = FixtureSolution, ["symbolName"] = symbol, ["format"] = "json" }
          }
       };
-      //bug: On 2026-12-13, beside a Cloyt gate, one five-second request timed out while waiting for an edited
-      //   declaration. It ended the wait before a click was tried. The same fact passed in the other full run.
-      using var response = McpServerClient.PostAsync($"http://127.0.0.1:{McpPort}/", new StringContent(request.ToJsonString(), Encoding.UTF8, "application/json"))
-                                          .GetAwaiter().GetResult();
-      var envelope = JsonNode.Parse(response.Content.ReadAsStringAsync().GetAwaiter().GetResult())!;
-      var answer = JsonNode.Parse(envelope["result"]!["content"]![0]!["text"]!.GetValue<string>())!;
-      return answer["declarations"]!.AsArray().Count > 0;
+      using var content = new StringContent(request.ToJsonString(), Encoding.UTF8, "application/json");
+      using var response = McpServerClient.PostAsync($"http://127.0.0.1:{McpPort}/", content, cancellation).GetAwaiter().GetResult();
+      response.EnsureSuccessStatusCode();
+      var envelope = JsonNode.Parse(response.Content.ReadAsStringAsync(cancellation).GetAwaiter().GetResult())!;
+      var result = envelope["result"] ?? throw new InvalidOperationException($"Royder refused go_to_definition: {envelope}");
+      var text = result["content"]![0]!["text"]!.GetValue<string>();
+      if((bool?)result["isError"] == true) throw new InvalidOperationException($"Royder refused go_to_definition: {text}");
+      var answer = JsonNode.Parse(text)!;
+      if((string?)answer["error"] is {} error)
+      {
+         if(error.StartsWith("The solution is still loading or being indexed", StringComparison.Ordinal)) return false;
+         throw new InvalidOperationException($"Royder could not look up {symbol}: {error}");
+      }
+      return answer["declarations"]!.AsArray().Any(it => generatedFile is null || (string?)it!["hintName"] == generatedFile);
    }
 
    static void WaitUntil(Func<bool> condition, TimeSpan timeout, string whatItWaitsFor)

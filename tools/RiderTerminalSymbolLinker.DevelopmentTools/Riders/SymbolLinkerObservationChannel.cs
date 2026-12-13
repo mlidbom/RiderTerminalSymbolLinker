@@ -12,6 +12,9 @@ public sealed class SymbolLinkerObservationChannel(int port) : ObservationChanne
    /// <summary>The links the plugin's filters make in <paramref name="line"/> of terminal output.</summary>
    public JsonNode Links(string line, string? project = null) => Post("links", project, new { line });
 
+   /// <summary>Starts rebuilding the symbol index, as Refresh Terminal Links does.</summary>
+   public void RefreshSymbols(string? project = null) => Post("symbols/refresh", project, new { });
+
    /// <summary>
    ///   Clicks the link whose text is <paramref name="link"/> in <paramref name="line"/>, and tells what the click did:
    ///   opened a file, and where the editor is; showed a picker, and its rows; found nothing; or fell back to Search

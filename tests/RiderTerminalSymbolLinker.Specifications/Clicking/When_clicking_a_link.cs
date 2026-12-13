@@ -217,9 +217,7 @@ public class When_clicking_a_link(TheSandboxWithTheFixtureSolution sandbox)
    /// </summary>
    public class to_a_type_only_a_source_generator_declares(TheSandboxWithTheFixtureSolution sandbox) : When_clicking_a_link(sandbox)
    {
-      //bug: On 2026-12-13, beside a Cloyt gate, the wait for the generated editor returned no file or caret
-      //   for Ruler.g.cs or Swatch.g.cs. Rider logged opening Ruler.g.cs. All six facts passed in the other full run.
-      readonly ClickOutcome _outcome = sandbox.Click("Ruler measures it", "Ruler");
+      readonly ClickOutcome _outcome = sandbox.Click("Ruler measures it", "Ruler", generatedFile: "Ruler.g.cs");
 
       [XF] public void it_opens_the_file_the_generator_wrote() => Path.GetFileName(_outcome.OpenedFile).Must().Be("Ruler.g.cs");
       [XF] public void the_caret_is_on_the_types_declaration() => _outcome.CaretLine.Must().Be(4);
@@ -229,7 +227,7 @@ public class When_clicking_a_link(TheSandboxWithTheFixtureSolution sandbox)
    public class to_a_member_a_source_generator_declares_in_its_part_of_a_type_declared_in_parts(TheSandboxWithTheFixtureSolution sandbox)
       : When_clicking_a_link(sandbox)
    {
-      readonly ClickOutcome _outcome = sandbox.Click("Swatch.Shade() is wrong", "Swatch.Shade");
+      readonly ClickOutcome _outcome = sandbox.Click("Swatch.Shade() is wrong", "Swatch.Shade", generatedFile: "Swatch.g.cs");
 
       [XF] public void it_opens_the_file_the_generator_wrote() => Path.GetFileName(_outcome.OpenedFile).Must().Be("Swatch.g.cs");
       [XF] public void the_caret_is_on_the_members_declaration() => _outcome.CaretLine.Must().Be(6);

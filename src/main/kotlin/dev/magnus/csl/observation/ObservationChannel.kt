@@ -27,6 +27,7 @@ import dev.magnus.csl.NamespaceHyperlinkInfo
 import dev.magnus.csl.SolutionFileNames
 import dev.magnus.csl.SymbolHyperlinkInfo
 import dev.magnus.csl.SymbolIndex
+import dev.magnus.csl.SymbolIndexLoader
 import dev.magnus.csl.SymbolLinkFilterProvider
 import java.awt.Point
 import java.awt.image.BufferedImage
@@ -51,6 +52,7 @@ import javax.imageio.ImageIO
  * Every endpoint answers JSON. `project` names the open project to ask about, and may be left out when one is open:
  *  - `GET /state` — each open project's [SymbolIndex] and [SolutionFileNames]: ready, and how much they hold.
  *  - `POST /links?project=` with `{"line": …}` — the links the plugin's filters make in the line.
+ *  - `POST /symbols/refresh?project=` — starts rebuilding the symbol index, as Refresh Terminal Links does.
  *  - `POST /click?project=` with `{"line": …, "link": …}` — clicks the link whose text is `link`, and answers with
  *    the [LinkClickOutcome], and for an opened file, where the editor is. A link the terminal tells where it was
  *    clicked is clicked at [CLICK_POINT] in the project's window, and the answer says where that is on the screen.
@@ -81,6 +83,7 @@ class ObservationChannel : Disposable {
             executor = Executors.newCachedThreadPool()
             createContext("/state") { exchange -> answer(exchange) { state() } }
             createContext("/links") { exchange -> answer(exchange) { links(projectOf(exchange), request<LineRequest>(exchange).line) } }
+            createContext("/symbols/refresh") { exchange -> answer(exchange) { refreshSymbols(projectOf(exchange)) } }
             createContext("/click") { exchange ->
                 answer(exchange) {
                     val click = request<ClickRequest>(exchange)
@@ -135,6 +138,11 @@ class ObservationChannel : Disposable {
 
     private fun links(project: Project, line: String): Map<String, Any?> =
         mapOf("links" to TerminalLine(project, line).links.map { it.description })
+
+    private fun refreshSymbols(project: Project): Map<String, Any?> {
+        ApplicationManager.getApplication().invokeAndWait { SymbolIndexLoader.refresh(project, notifyWhenDone = false) }
+        return mapOf("refreshing" to project.name)
+    }
 
     private fun click(project: Project, line: String, linkText: String): Map<String, Any?> {
         val links = TerminalLine(project, line).links

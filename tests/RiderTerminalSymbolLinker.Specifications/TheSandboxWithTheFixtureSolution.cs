@@ -81,13 +81,30 @@ public sealed class TheSandboxWithTheFixtureSolution : IDisposable
    /// <summary>
    ///   Clicks the link whose text is <paramref name="link"/> in <paramref name="line"/> of terminal output, with no editor
    ///   open, so that the click opens its file afresh, as for a file the user hasn't opened. It waits first until the solution
-   ///   is ready, as the run's start does: Claude Sessions' specifications restart the sandbox Rider.
+   ///   is ready, as the run's start does. For a symbol in <paramref name="generatedFile"/>, it waits for Royder to
+   ///   locate the declaration and for the terminal to offer that link.
    /// </summary>
-   public ClickOutcome Click(string line, string link)
+   public ClickOutcome Click(string line, string link, string? generatedFile = null)
    {
       WaitUntilTheSolutionIsReady();
+      if(generatedFile is not null) WaitForGeneratedSymbolLink(line, link, generatedFile);
       _sandbox.SymbolLinkerObservation.CloseEveryEditor();
-      return ClickOutcome.From(_sandbox.SymbolLinkerObservation.Click(line, link), FixtureFolder);
+      var answer = _sandbox.SymbolLinkerObservation.Click(line, link);
+      if(generatedFile is not null && answer["editor"] is null)
+         throw new InvalidOperationException($"Clicking {link} in {generatedFile} yielded no editor: {answer}");
+      return ClickOutcome.From(answer, FixtureFolder);
+   }
+
+   void WaitForGeneratedSymbolLink(string line, string link, string generatedFile)
+   {
+      _sandbox.WaitUntilItsMcpDeclares(link, generatedFile);
+      var terminal = _sandbox.SymbolLinkerObservation;
+      if(OffersTheLink(terminal.Links(line))) return;
+      terminal.RefreshSymbols();
+      WaitForObservation(() => terminal.Links(line), OffersTheLink, $"a terminal link to {link} in {generatedFile}");
+
+      bool OffersTheLink(JsonNode answer) =>
+         answer["links"]!.AsArray().Any(it => (string?)it!["text"] == link && (string?)it["kind"] == "symbol");
    }
 
    /// <summary>Chooses a row of the picker the last click showed, as Enter does.</summary>
@@ -125,31 +142,29 @@ public sealed class TheSandboxWithTheFixtureSolution : IDisposable
    /// </summary>
    void WaitUntilTheSolutionIsReady()
    {
-      var deadline = DateTime.UtcNow + HowLongIndexingMayTake;
-      JsonNode? state;
-      while(!IsReady(state = StateOrNullWhileNotListening()))
-      {
-         if(DateTime.UtcNow > deadline) throw new TimeoutException($"The fixture solution wasn't ready after {HowLongIndexingMayTake}: {state?.ToJsonString() ?? "the plugin's observation channel didn't listen"}");
-         Thread.Sleep(500);
-      }
+      WaitForObservation(_sandbox.SymbolLinkerObservation.State, IsReady, $"the indexes of {FixtureFolder}");
 
-      JsonNode? StateOrNullWhileNotListening()
-      {
-         try
-         {
-            return _sandbox.SymbolLinkerObservation.State();
-         }
-         catch(HttpRequestException exception) when(exception.HttpRequestError == HttpRequestError.ConnectionError)
-         {
-            return null;
-         }
-      }
-
-      static bool IsReady(JsonNode? state) =>
-         state?["projects"]!.AsArray().Any(it => it!["symbolIndex"]!["ready"]!.GetValue<bool>() && it["fileIndex"]!["ready"]!.GetValue<bool>() && EveryGeneratedFileIsLocated(it)) == true;
+      bool IsReady(JsonNode state) =>
+         state["projects"]!.AsArray().OfType<JsonNode>().Any(it =>
+            (string?)it["basePath"] is {} folder && string.Equals(Path.GetFullPath(folder), FixtureFolder, StringComparison.OrdinalIgnoreCase)
+            && it["symbolIndex"]!["ready"]!.GetValue<bool>() && it["fileIndex"]!["ready"]!.GetValue<bool>() && EveryGeneratedFileIsLocated(it));
 
       // GeometrySourceGenerator writes Ruler.g.cs and Swatch.g.cs. Rider can report just one while loading the second.
       static bool EveryGeneratedFileIsLocated(JsonNode project) =>
          project["generatedFiles"]!["listed"]!.GetValue<int>() == 2 && project["generatedFiles"]!["located"]!.GetValue<int>() == 2;
+   }
+
+   static void WaitForObservation(Func<JsonNode> observe, Func<JsonNode, bool> isReady, string expected)
+   {
+      var clock = System.Diagnostics.Stopwatch.StartNew();
+      JsonNode? observed;
+      do
+      {
+         try { observed = observe(); }
+         catch(HttpRequestException error) when(error.HttpRequestError == HttpRequestError.ConnectionError) { observed = null; }
+         if(observed is not null && isReady(observed)) return;
+         Thread.Sleep(500);
+      } while(clock.Elapsed < HowLongIndexingMayTake);
+      throw new TimeoutException($"Waited {HowLongIndexingMayTake} for {expected}. Last observation: {observed?.ToJsonString() ?? "the channel did not listen"}");
    }
 }
