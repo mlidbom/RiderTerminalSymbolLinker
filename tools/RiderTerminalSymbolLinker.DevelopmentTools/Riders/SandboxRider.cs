@@ -658,6 +658,8 @@ public sealed class SandboxRider
             ["arguments"] = new JsonObject { ["symbolName"] = qualifiedName, ["format"] = "json" }
          }
       };
+      //bug: On 2026-12-13, beside a Cloyt gate, one five-second request timed out while waiting for an edited
+      //   declaration. It ended the wait before a click was tried. The same fact passed in the other full run.
       using var response = McpServerClient.PostAsync($"http://127.0.0.1:{McpPort}/", new StringContent(request.ToJsonString(), Encoding.UTF8, "application/json"))
                                           .GetAwaiter().GetResult();
       var envelope = JsonNode.Parse(response.Content.ReadAsStringAsync().GetAwaiter().GetResult())!;
