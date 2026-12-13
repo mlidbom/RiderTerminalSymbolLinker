@@ -2,7 +2,7 @@ namespace RiderTerminalSymbolLinker.DevelopmentTools.Riders;
 
 /// <summary>
 ///   A copy of these tools' build output, in a folder of its own named <paramref name="name"/> beside it, for a process
-///   that runs them outside the agent's session, such as a scheduled task or an IDE's restarter: building the tools
+///   that runs them in the scheduled task after the IDEs close: building the tools
 ///   meanwhile would be refused for files in use.
 /// </summary>
 sealed class CopyOfTheTools(string name)

@@ -18,7 +18,7 @@ namespace RiderTerminalSymbolLinker.DevelopmentTools.Plugin;
 ///   The sandbox Rider doesn't load its plugins from here: a running Rider holds the MCP plugin's DLL open, and
 ///   <c>prepareSandbox</c> copies every file again, so Gradle couldn't build while it runs.
 /// </remarks>
-sealed class GradleSandbox : IPluginBuilds
+sealed class GradleSandbox
 {
    /// <summary>The plugins folders, once <see cref="Fill"/> has built this working tree's plugins into them.</summary>
    public static GradleSandbox Filled()

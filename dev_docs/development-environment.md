@@ -167,24 +167,6 @@ task runs a copy of the tools in `bin/deploy-once-the-ides-close`, so that build
 removes itself when done. It's set up only on Magnus's go-ahead, as any deploy that needs a restart: closing his IDEs
 for another reason would deploy too.
 
-**`everyday deploy --restarting-the-ides` has Cloyt restart the IDEs, the build going in while each is
-down** (`DeployRestartingTheIdes`): Magnus, 2026-11-20, "I greenlight, you install and restart. My IDEs come back just
-as they were on the same desktops." It builds, puts the builds aside with a `CopyOfTheTools` (`StagedPluginBuilds`,
-under `%LOCALAPPDATA%\RiderTerminalSymbolLinkerDevelopment\staged-plugin-builds`), deploys at once into the IDEs that
-don't run, and runs `ClaudeTooling.exe ides restart --magnus-asked` (`ClaudeToolingsCommandLine`) to restart those that
-run and lack the build, as Magnus asks himself, so with no prompt of his. Each IDE's Claude Sessions runs the command
-given after `--before-it-starts-again`, `everyday deploy --into-the-ides-that-closed`, once the IDE has exited, and
-starts the IDE when it has ended (Claude Sessions' `RestartRunningACommand`): it deploys the staged builds into every
-IDE that doesn't run, taking turns with the other IDEs' through a Compze `IMutex`, and logs to
-`deploys-restarting-the-ides.log` beside them. `ides restart` waits until every IDE is back, printing each step and the
-outcome, and fails when they aren't back; the deploy then prints the log's new lines. The agent that runs it survives
-the restart, in its session host. A build that changes no registration still goes in by `everyday deploy`, a reload.
-The running IDEs need a Claude Sessions that knows `beforeItStartsAgain`, which this deploy can't bring itself: an
-older one restarts without the command, and the IDE comes back with the build it had. The command is in
-`C:/Dev/Cloyt/dev_docs/restarting-the-ides.md`. The sandbox specifications send `beforeItStartsAgain` directly to
-`POST /restart` and check that the command runs between the old and new processes. Cloyt's own
-specifications run its side of a restart against IDEs held in memory.
-
 **`everyday reload <plugin> [<IDE>]` reloads the build an IDE has,** to see in Magnus's own IDEs what a reload does,
 such as whether what it shows comes through it. It gives the plugin's jars the time of now, as `sandbox reload` does in the
 sandbox, which the IDE takes for a new build. On 2026-11-18 his Rider reloaded within 13 seconds, both times. The next

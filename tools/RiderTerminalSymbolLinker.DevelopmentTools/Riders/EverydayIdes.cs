@@ -7,7 +7,7 @@ static class EverydayIdes
 {
    /// <summary>
    ///   Puts each plugin's build in <paramref name="builds"/> in the plugins folder of every installed IDE it
-   ///   <see cref="OurPlugin.RunsIn"/>, or of those of them <paramref name="onlyInto"/> chooses, in place of the build
+   ///   <see cref="OurPlugin.RunsIn"/>, in place of the build
    ///   there. Returns what it did, a line for each.
    /// </summary>
    /// <remarks>
@@ -22,30 +22,20 @@ static class EverydayIdes
    ///   <br/>With <paramref name="dryRun"/>, it says what deploying the builds would do, changing nothing in the IDEs: a
    ///   deploy that takes a restart waits for Magnus's go-ahead.
    ///   <br/>With <paramref name="intoRunningIdes"/>, it puts such a build into an IDE that runs and reloads too, for
-   ///   Magnus to restart it right after: the plugin is broken in it until he does. The restart loads the build, and
-   ///   Claude Sessions brings back the tabs it saved.
+   ///   Magnus to restart it right after: the plugin is broken in it until he does.
    /// </remarks>
-   public static IReadOnlyList<string> Deploy(IPluginBuilds builds, bool dryRun = false, bool intoRunningIdes = false, Func<EverydayIde, bool>? onlyInto = null)
+   public static IReadOnlyList<string> Deploy(GradleSandbox builds, bool dryRun = false, bool intoRunningIdes = false)
    {
       var setAside = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RiderTerminalSymbolLinkerDevelopment", "replaced-everyday-plugin-files");
       return
       [
          .. from plugin in OurPlugin.All
             from ide in plugin.RunsIn
-            where ide.IsInstalled && (onlyInto is null || onlyInto(ide))
+            where ide.IsInstalled
             from line in DeployTo(ide, plugin, builds.BuildOf(plugin), new FolderMirror(setAside), dryRun, intoRunningIdes)
             select line
       ];
    }
-
-   /// <summary>The installed IDEs that don't have the builds in <paramref name="builds"/> of every plugin that runs in them.</summary>
-   public static IReadOnlyList<EverydayIde> IdesWithoutTheBuildsIn(IPluginBuilds builds) =>
-   [
-      .. (from plugin in OurPlugin.All
-          from ide in plugin.RunsIn
-          where ide.IsInstalled && !FolderMirror.HoldTheSame(builds.BuildOf(plugin), Path.Combine(ide.PluginsFolder, plugin.Name))
-          select ide).Distinct()
-   ];
 
    /// <summary>
    ///   Has the installed IDEs that <paramref name="plugin"/> <see cref="OurPlugin.RunsIn"/>, or only

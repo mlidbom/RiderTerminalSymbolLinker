@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [0.2.13]
 
+### Removed
+- **The development tools no longer restart IDEs to deploy plugins.** `everyday deploy` reports which IDEs need a manual restart.
+
 ### Added
 - **Code a source generator wrote opens.** A click on a type or member that only generated code declares opens the
   file the generator wrote, as Rider's own Ctrl+click does, with the caret on its name: `Ruler.g.cs` for a `Ruler` a

@@ -11,10 +11,7 @@
   one.
 - **Deploy it:** `dotnet run --project tools/RiderTerminalSymbolLinker.DevelopmentTools -- everyday deploy`, and tell
   Magnus what it says for each IDE: that it reloads the plugin when he next switches to it, or that he must restart it.
-- **Deploy and restart without asking,** the IDEs included, unless you have good reason to believe something will
-  break for him (Magnus, 2026-11-24: "Just deploy and restart. Cloyd, the hub, rider. Just restart what needs
-  restarting."). `everyday deploy --dry-run` builds and says what the deploy would do, marking a restart `RESTART`;
-  `ClaudeTooling.exe ides restart` restarts an IDE, and shows him a prompt he can say no to.
+- When a plugin update needs a restart, Magnus restarts the IDE himself.
 - **A zip only when he asks for one:** `.\build.ps1`, which runs Gradle's `buildPlugin` with the repository's own JDK
   21, puts the symbol linker's at `build/distributions/RiderTerminalSymbolLinker-<pluginVersion>.zip`, and Claude
   Sessions' at `ClaudeSessions/build/distributions/ClaudeSessions-<version>.zip`.
