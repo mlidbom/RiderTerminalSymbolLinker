@@ -21,7 +21,7 @@ The documents:
   application beside the IDEs with the plugin shrunk to what needs the IDE, and the UI as it's built. Read it before new
   work on Claude Sessions.
 - **`dev_docs/development-environment.md`:** building, the sandbox Rider, the observation channels, the specifications,
-  deploying to Magnus's IDEs, and the Codex helpers in checkouts of their own.
+  deploying Claude Sessions to Magnus's IDEs, and the Codex helpers in checkouts of their own.
 - **`dev_docs/releasing.md`:** the symbol linker's versions, which Riders it supports, CI and the Marketplace.
 - **`dev_docs/backlog.md`:** work Magnus deferred, and what waits for a time or an event to be passed on to another
   repository, such as a recommendation for Compze: look at it when what an entry waits for comes about.

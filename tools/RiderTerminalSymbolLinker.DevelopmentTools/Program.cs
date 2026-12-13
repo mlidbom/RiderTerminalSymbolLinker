@@ -44,12 +44,11 @@ static class Program
 
                         Magnus's IDEs:
 
-                          everyday deploy             Builds the working tree's plugins and puts each in the plugins folder
-                                                      of every installed IDE it runs in: the symbol linker in Rider, Claude
-                                                      Sessions in Rider, IntelliJ IDEA and PyCharm. Says for each whether it
-                                                      reloads it when he next switches to its window, or needs a restart.
-                          everyday deploy --dry-run   Builds the plugins and says what deploying them would do,
-                                                      changing nothing: a line marked RESTART takes his go-ahead
+                          everyday deploy             Builds Claude Sessions and installs it in Rider, IntelliJ IDEA and
+                                                      PyCharm wherever installed. Reports whether each IDE reloads it
+                                                      when Magnus next switches to its window or needs a restart.
+                          everyday deploy --dry-run   Builds Claude Sessions and reports what deployment would do in each
+                                                      IDE. A line marked RESTART takes his go-ahead.
                           everyday deploy --into-running-ides
                                                       Deploys as everyday deploy does, and also puts a build that needs a
                                                       restart into an IDE that runs and reloads, which breaks the plugin
@@ -121,13 +120,13 @@ static class Program
             foreach(var line in EverydayIdes.Reload(OurPlugin.Named(plugin), EverydayIde.Named(ide))) Console.WriteLine(line);
             break;
          case ["everyday", "deploy"]:
-            foreach(var line in EverydayIdes.Deploy(GradleSandbox.Filled())) Console.WriteLine(line);
+            foreach(var line in EverydayIdes.Deploy()) Console.WriteLine(line);
             break;
          case ["everyday", "deploy", "--dry-run"]:
-            foreach(var line in EverydayIdes.Deploy(GradleSandbox.Filled(), dryRun: true)) Console.WriteLine(line);
+            foreach(var line in EverydayIdes.Deploy(dryRun: true)) Console.WriteLine(line);
             break;
          case ["everyday", "deploy", "--into-running-ides"]:
-            foreach(var line in EverydayIdes.Deploy(GradleSandbox.Filled(), intoRunningIdes: true)) Console.WriteLine(line);
+            foreach(var line in EverydayIdes.Deploy(intoRunningIdes: true)) Console.WriteLine(line);
             break;
          case ["everyday", "deploy", "--once-the-ides-close"]:
             foreach(var line in DeployOnceTheIdesClose.SetUp()) Console.WriteLine(line);

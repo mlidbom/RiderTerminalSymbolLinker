@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using RiderTerminalSymbolLinker.DevelopmentTools.Plugin;
 using static Vanara.PInvoke.User32;
 
 namespace RiderTerminalSymbolLinker.DevelopmentTools.Riders;
@@ -33,7 +32,7 @@ static class DeployOnceTheIdesClose
    public static IReadOnlyList<string> SetUp()
    {
       if(IsWaiting()) return ["A deploy waits for the IDEs to close already: close them, and it deploys."];
-      var wouldDo = EverydayIdes.Deploy(GradleSandbox.Filled(), dryRun: true);
+      var wouldDo = EverydayIdes.Deploy(dryRun: true);
       Runner.Take();
       RunTheTask();
       var running = TheIdesThatRun();
@@ -72,7 +71,7 @@ static class DeployOnceTheIdesClose
 
          Thread.Sleep(HowLongTheIdesTakeToLetGo);
          Console.WriteLine("No IDE runs. Deploying.");
-         var did = EverydayIdes.Deploy(GradleSandbox.Filled());
+         var did = EverydayIdes.Deploy();
          foreach(var line in did) Console.WriteLine(line);
          TellMagnus($"Deployed. Start your IDEs again.\n\n{string.Join("\n\n", did)}", MB_FLAGS.MB_ICONINFORMATION);
       }

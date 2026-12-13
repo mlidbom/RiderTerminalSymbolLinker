@@ -20,9 +20,8 @@ under "The tools you develop with are yours, as a product". Today they are:
   second, and tells through each plugin's development observation channel what the plugin does;
 - the specifications that check that in the sandbox, `dotnet test tests/RiderTerminalSymbolLinker.Specifications`, in
   seconds once the sandbox runs;
-- `everyday deploy`, the same tool's command that puts the working tree's builds in Magnus's IDEs, which reload them
-  without a restart where they run with `-Didea.auto.reload.plugins=true`, and `everyday reload`, which has them reload
-  the build they have;
+- `everyday deploy`, which installs only the working tree's Claude Sessions build in Magnus's Rider, IntelliJ IDEA
+  and PyCharm, and `everyday reload`, which asks an IDE to reload the specified plugin's installed build;
 - the CI workflows under `.github/workflows/`;
 - the symbol linker's unit tests under `src/test/`.
 

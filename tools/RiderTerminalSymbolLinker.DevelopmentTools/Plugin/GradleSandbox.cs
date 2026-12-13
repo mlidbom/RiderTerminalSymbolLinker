@@ -20,12 +20,11 @@ namespace RiderTerminalSymbolLinker.DevelopmentTools.Plugin;
 /// </remarks>
 sealed class GradleSandbox
 {
-   /// <summary>The plugins folders, once <see cref="Fill"/> has built this working tree's plugins into them.</summary>
-   public static GradleSandbox Filled()
+   /// <summary>Builds only <see cref="OurPlugin.ClaudeSessions"/> and returns its plugin folder for deployment.</summary>
+   public string BuildClaudeSessions()
    {
-      var builds = new GradleSandbox();
-      builds.Fill();
-      return builds;
+      RunGradle($":{OurPlugin.ClaudeSessions.Name}:prepareSandbox");
+      return BuildOf(OurPlugin.ClaudeSessions);
    }
 
    /// <summary>The name of the .NET Analysis&amp;Refactoring MCP's folder in a plugins folder.</summary>
@@ -46,9 +45,11 @@ sealed class GradleSandbox
    public string McpPlugin => Path.Combine(PluginsFolderOf(OurPlugin.SymbolLinker), McpPluginFolderName);
 
    /// <summary>Builds this working tree's plugins into their folders, with Gradle's <c>prepareSandbox</c>, which every project has.</summary>
-   public void Fill() =>
+   public void Fill() => RunGradle("prepareSandbox");
+
+   static void RunGradle(string task) =>
       ExternalCommand.Run(Path.Combine(RepositoryRoot.Folder, "gradlew.bat"),
-                          ["prepareSandbox", "--console=plain", "--quiet"],
+                          [task, "--console=plain", "--quiet"],
                           RepositoryRoot.Folder,
                           new Dictionary<string, string> { ["JAVA_HOME"] = TheRepositorysJdk() });
 

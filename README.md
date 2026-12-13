@@ -12,6 +12,8 @@ click jumps to the symbol's declaration, or opens the file. Helpful for working 
 
 The companion Claude Sessions plugin in this repository opens links from Cloyt in the IDE.
 Its [local API](dev_docs/claude-sessions.md) also reports open project windows and editor files.
+The development tools’ `everyday deploy` installs Claude Sessions alone. To install the Terminal Symbol Linker
+in Rider, use the [installation instructions](#install).
 
 ## Screenshots
 

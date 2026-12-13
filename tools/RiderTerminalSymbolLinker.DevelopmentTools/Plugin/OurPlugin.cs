@@ -7,7 +7,7 @@ namespace RiderTerminalSymbolLinker.DevelopmentTools.Plugin;
 ///   plugins folder and in the <see cref="GradleSandbox"/>.
 /// </summary>
 /// <param name="Id">The plugin's ID, the <c>id</c> in its plugin.xml, which the IDE and the Marketplace know it by.</param>
-/// <param name="RunsIn">The IDEs Magnus works in that <see cref="EverydayIdes.Deploy"/> puts it in.</param>
+/// <param name="RunsIn">The IDEs Magnus works in that support this plugin.</param>
 public sealed record OurPlugin(string Name, string Id, IReadOnlyList<EverydayIde> RunsIn)
 {
    /// <summary>The .NET Terminal Symbol Linker, the root Gradle project: Rider only.</summary>

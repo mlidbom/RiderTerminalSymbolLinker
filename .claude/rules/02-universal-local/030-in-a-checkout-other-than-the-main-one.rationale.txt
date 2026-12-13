@@ -5,8 +5,8 @@ worktree of this repository, to hand work on Cloyt's UI, then Cloyd, to: "Please
 tell me how to get the helpers started in those new checkouts". Two rules every helper reads would otherwise do harm
 from a worktree:
 
-- **The rule on when work is done** says to `everyday deploy`, which deploys the build of the checkout it runs in: a
-  helper's unreviewed build would go into Magnus's IDEs and his Cloyt.
+- **The rule on when work is done** calls for `everyday deploy` after a Claude Sessions change. Running it from a
+  worktree would install that worktree's unreviewed Claude Sessions build in Magnus's IDEs.
 - **The IDE's tools** worked on the main checkout's solution only, the one desktop Rider has open, so a rename would
   edit the main checkout, where other sessions work, and leave the helper's own files as they were. Since then Royder
   (`dotnet-analysis-and-refactoring`) opens any checkout's solution by its absolute path, so the rule now keeps only

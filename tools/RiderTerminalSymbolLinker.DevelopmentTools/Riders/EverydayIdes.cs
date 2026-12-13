@@ -2,13 +2,12 @@ using RiderTerminalSymbolLinker.DevelopmentTools.Plugin;
 
 namespace RiderTerminalSymbolLinker.DevelopmentTools.Riders;
 
-/// <summary>The IDEs Magnus works in, each an <see cref="EverydayIde"/>, as the place our plugins are deployed to.</summary>
+/// <summary>Deploys <see cref="OurPlugin.ClaudeSessions"/> and reloads installed plugins in the IDEs Magnus works in.</summary>
 static class EverydayIdes
 {
    /// <summary>
-   ///   Puts each plugin's build in <paramref name="builds"/> in the plugins folder of every installed IDE it
-   ///   <see cref="OurPlugin.RunsIn"/>, in place of the build
-   ///   there. Returns what it did, a line for each.
+   ///   Builds <see cref="OurPlugin.ClaudeSessions"/> and puts it in the plugins folder of every installed IDE it
+   ///   <see cref="OurPlugin.RunsIn"/>. Returns what it did for each IDE.
    /// </summary>
    /// <remarks>
    ///   An IDE with <see cref="EverydayIde.ReloadsChangedPlugins"/> reloads a plugin whose files changed when Magnus next
@@ -19,20 +18,21 @@ static class EverydayIdes
    ///   <br/>It also names the Marketplace as where the plugin gets its updates from, in the IDE's
    ///   <see cref="PluginUpdateSources"/>, where no source is named: a plugin installed from disk has none, and the IDE
    ///   warns about it as it starts.
-   ///   <br/>With <paramref name="dryRun"/>, it says what deploying the builds would do, changing nothing in the IDEs: a
+   ///   <br/>With <paramref name="dryRun"/>, it says what deploying the build would do, changing nothing in the IDEs: a
    ///   deploy that takes a restart waits for Magnus's go-ahead.
    ///   <br/>With <paramref name="intoRunningIdes"/>, it puts such a build into an IDE that runs and reloads too, for
    ///   Magnus to restart it right after: the plugin is broken in it until he does.
    /// </remarks>
-   public static IReadOnlyList<string> Deploy(GradleSandbox builds, bool dryRun = false, bool intoRunningIdes = false)
+   public static IReadOnlyList<string> Deploy(bool dryRun = false, bool intoRunningIdes = false)
    {
+      var plugin = OurPlugin.ClaudeSessions;
+      var build = new GradleSandbox().BuildClaudeSessions();
       var setAside = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RiderTerminalSymbolLinkerDevelopment", "replaced-everyday-plugin-files");
       return
       [
-         .. from plugin in OurPlugin.All
-            from ide in plugin.RunsIn
+         .. from ide in plugin.RunsIn
             where ide.IsInstalled
-            from line in DeployTo(ide, plugin, builds.BuildOf(plugin), new FolderMirror(setAside), dryRun, intoRunningIdes)
+            from line in DeployTo(ide, plugin, build, new FolderMirror(setAside), dryRun, intoRunningIdes)
             select line
       ];
    }
@@ -43,8 +43,8 @@ static class EverydayIdes
    ///   the IDE's window. Returns what it did, a line for each IDE.
    /// </summary>
    /// <remarks>
-   ///   The next <see cref="Deploy"/> puts the build's own times back on its files, and so has the IDE reload it once
-   ///   more, even if the build is the same.
+   ///   For <see cref="OurPlugin.ClaudeSessions"/>, the next <see cref="Deploy"/> puts the build's own times back on its
+   ///   files and so has the IDE reload it once more, even if the build is the same.
    /// </remarks>
    public static IReadOnlyList<string> Reload(OurPlugin plugin, EverydayIde? onlyIn = null) =>
    [
@@ -55,7 +55,7 @@ static class EverydayIdes
 
    static string ReloadIn(EverydayIde ide, OurPlugin plugin)
    {
-      if(!Directory.Exists(Path.Combine(ide.PluginsFolder, plugin.Name))) return $"{ide} doesn't have {plugin}: deploy it first.";
+      if(!Directory.Exists(Path.Combine(ide.PluginsFolder, plugin.Name))) return $"{ide} doesn't have {plugin}: install it first.";
       if(!ide.ReloadsChangedPlugins) return $"{ide} doesn't reload {plugin} without a restart: it doesn't run with -Didea.auto.reload.plugins=true.";
       plugin.MakeItLookChangedIn(ide.PluginsFolder);
       return $"{ide} reloads {plugin}, the build it has, when Magnus next switches to its window.";

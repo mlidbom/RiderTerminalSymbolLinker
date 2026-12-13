@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [0.2.13]
 
 ### Removed
+- **`everyday deploy` installs Claude Sessions alone.** An uninstalled Terminal Symbol Linker stays uninstalled in Rider.
 - **The development tools no longer restart IDEs to deploy plugins.** `everyday deploy` reports which IDEs need a manual restart.
 
 ### Added

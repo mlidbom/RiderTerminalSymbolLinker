@@ -9,6 +9,9 @@ Magnus, 2026-11-17, on the old rule: "That rule is probably obsolete. From what 
 just deploy the new version to me and rider will not even need to restart?" He then set `-Didea.auto.reload.plugins=true`
 in his Rider's VM options and said yes to this rule.
 
+On 2026-12-13 Magnus uninstalled the Terminal Symbol Linker because he works in Cloyt. The everyday deploy now
+installs Claude Sessions alone. The sandbox still verifies both plugins.
+
 Untested when the rule was written: that his everyday Rider reloads a deployed build when he switches to its window. In
 the sandbox, the reload was triggered by asking Rider to look at its plugins folder, through the plugin's observation
 channel, which his Rider doesn't run. If deploys don't reload there, look at whether switching windows makes Rider

@@ -1,4 +1,4 @@
-# A fix or feature is done when its specification passes in the sandbox, and it's deployed to Magnus's Rider
+# Check both plugins in the sandbox and deploy Claude Sessions to Magnus's IDEs
 
 - **Specify it:** add a specification of the change to `tests/RiderTerminalSymbolLinker.Specifications`, and run
   them all: `dotnet test tests/RiderTerminalSymbolLinker.Specifications`, which reloads the working tree's build in
@@ -6,11 +6,10 @@
 - **Stop the sandbox if you started it** with `sandbox start`: it holds about 4.6 GB, and Magnus wants it off when
   it isn't in use. A specification run stops one it started itself.
 - **Record it in the changelog,** as [the changelog rule](changelog.md) says.
-- **In a checkout other than the main one,** such as a Codex helper's, done is committed with its specifications
-  passing, and the session that handed the work deploys it: see the rule on working in a checkout other than the main
-  one.
-- **Deploy it:** `dotnet run --project tools/RiderTerminalSymbolLinker.DevelopmentTools -- everyday deploy`, and tell
-  Magnus what it says for each IDE: that it reloads the plugin when he next switches to it, or that he must restart it.
+- **In a checkout other than the main one,** commit the change with its specifications passing. The delegator handles
+  any Claude Sessions deployment from the main checkout.
+- **For a Claude Sessions change,** run `dotnet run --project tools/RiderTerminalSymbolLinker.DevelopmentTools -- everyday deploy`
+  and tell Magnus whether each IDE reloads the plugin when he next switches to it or needs a restart.
 - When a plugin update needs a restart, Magnus restarts the IDE himself.
 - **A zip only when he asks for one:** `.\build.ps1`, which runs Gradle's `buildPlugin` with the repository's own JDK
   21, puts the symbol linker's at `build/distributions/RiderTerminalSymbolLinker-<pluginVersion>.zip`, and Claude

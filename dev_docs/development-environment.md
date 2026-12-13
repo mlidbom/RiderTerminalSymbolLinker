@@ -1,6 +1,7 @@
 # The development environment
 
-The sandbox builds, checks and deploys the Terminal Symbol Linker and [Claude Sessions](claude-sessions.md).
+The sandbox checks both the Terminal Symbol Linker and [Claude Sessions](claude-sessions.md).
+The development tools deploy Claude Sessions to Magnus's IDEs.
 The commands are in `dotnet run --project tools/RiderTerminalSymbolLinker.DevelopmentTools`, which lists them.
 
 ## Building
@@ -127,13 +128,16 @@ re-highlights old output.
 
 ## Deploying to Magnus's IDEs
 
-`everyday deploy` puts each plugin's working-tree build in the plugins folder of every installed IDE it runs in, such as
-`%APPDATA%\JetBrains\Rider2026.3\plugins`, moving the mapped jar aside: the symbol linker in Rider, Claude Sessions in
-Rider, IntelliJ IDEA and PyCharm. All three run with `-Didea.auto.reload.plugins=true`, in the `.vmoptions` in each
+`everyday deploy` builds Claude Sessions with `:ClaudeSessions:prepareSandbox` and puts it in the plugins folder of
+each installed Rider, IntelliJ IDEA and PyCharm, such as `%APPDATA%\JetBrains\Rider2026.3\plugins`, moving the mapped
+jar aside. All three run with `-Didea.auto.reload.plugins=true`, in the `.vmoptions` in each
 one's folder under `%APPDATA%\JetBrains` (Rider since 2026-11-17, IDEA and PyCharm from their restart after that), so
 each reloads a plugin without a restart when it next looks at its plugins folder, expected when he switches to its
 window. The deploy says for each IDE whether it does, or needs a restart: a plugin new to an IDE always does.
 
+After building the development tools, run
+`tests/RiderTerminalSymbolLinker.Specifications/EverydayDeploy/Verify-DryRun.ps1` to check the deploy's plugin and
+IDE selection. It runs `everyday deploy --dry-run` and checks the preview for each installed IDE.
 
 **A build that needs a restart isn't put into a running IDE that reloads,** and the deploy says `DIDN'T DEPLOY`, and
 `--dry-run` says `CLOSE <IDE> FIRST`. Such a build adds or removes a file, or changes what its plugin.xml registers, and
@@ -156,8 +160,8 @@ for another reason would deploy too.
 
 **`everyday reload <plugin> [<IDE>]` reloads the build an IDE has,** to see in Magnus's own IDEs what a reload does,
 such as whether what it shows comes through it. It gives the plugin's jars the time of now, as `sandbox reload` does in the
-sandbox, which the IDE takes for a new build. On 2026-11-18 his Rider reloaded within 13 seconds, both times. The next
-`everyday deploy` puts the build's own times back, and so reloads the plugin once more, even if the build is the same.
+sandbox, which the IDE takes for a new build. On 2026-11-18 his Rider reloaded within 13 seconds, both times. For
+Claude Sessions, the next `everyday deploy` puts the build's own times back, so the IDE reloads it once more.
 
 **A plugin installed from disk has no update source,** and IntelliJ IDEA 2026.3, at least, warns as it starts that it
 can't tell where the plugin came from ("Cannot update plugin"). So the deploy names the Marketplace as its source in the IDE's
