@@ -43,8 +43,7 @@ static class EverydayIdes
    ///   the IDE's window. Returns what it did, a line for each IDE.
    /// </summary>
    /// <remarks>
-   ///   To see in Magnus's own IDEs what a reload does, such as whether his tabs come through it.
-   ///   <br/>The next <see cref="Deploy"/> puts the build's own times back on its files, and so has the IDE reload it once
+   ///   The next <see cref="Deploy"/> puts the build's own times back on its files, and so has the IDE reload it once
    ///   more, even if the build is the same.
    /// </remarks>
    public static IReadOnlyList<string> Reload(OurPlugin plugin, EverydayIde? onlyIn = null) =>

@@ -13,7 +13,7 @@ public sealed record OurPlugin(string Name, string Id, IReadOnlyList<EverydayIde
    /// <summary>The .NET Terminal Symbol Linker, the root Gradle project: Rider only.</summary>
    public static readonly OurPlugin SymbolLinker = new("RiderTerminalSymbolLinker", "dev.magnus.riderterminalsymbollinker", [EverydayIde.Rider]);
 
-   /// <summary>Claude Sessions, the <c>ClaudeSessions</c> Gradle project: the tool window of Claude Code sessions, for any JetBrains IDE.</summary>
+   /// <summary>Claude Sessions opens files and reports project windows to Cloyt in the supported JetBrains IDEs.</summary>
    public static readonly OurPlugin ClaudeSessions = new("ClaudeSessions", "dev.magnus.claudesessions", [EverydayIde.Rider, EverydayIde.IntelliJIdea, EverydayIde.PyCharm]);
 
    public static IReadOnlyList<OurPlugin> All { get; } = [SymbolLinker, ClaudeSessions];
