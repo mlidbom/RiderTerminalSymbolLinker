@@ -10,24 +10,24 @@ import org.junit.jupiter.api.TestFactory
 /**
  * Which namespaces a name names ([DeclaredNames.namespacesNamedBy]), and which types a click on a link to one lists
  * ([TypesOfNamespaces.inAndUnder]): its own first, then those of the namespaces under it, nested types included and
- * members not, as Magnus agreed (2026-11-26). Most cases are shared with the specifications of Cloyt's UI
- * ([CasesSharedWithCloyt]), each named as a specification; those of the MCP's listings alone are here.
+ * members not, as Magnus agreed (2026-11-26). Most cases are in JSON ([LinkingCases]), each named as a
+ * specification; those of the MCP's listings alone are here.
  */
 class TypesOfNamespacesTest {
 
-    private val shared = CasesSharedWithCloyt.read<TheTypesOfANamespace>("the-types-of-a-namespace.json")
+    private val cases = LinkingCases.read<TheTypesOfANamespace>("the-types-of-a-namespace.json")
 
-    private val declared = NamespaceOfTheCases.declaredNamesIn(shared.declarations)
+    private val declared = NamespaceOfTheCases.declaredNamesIn(cases.declarations)
 
-    private val sharedTypes = TypesOfNamespaces(shared.declarations.map { it.asListed() })
+    private val typesOfTheCases = TypesOfNamespaces(cases.declarations.map { it.asListed() })
 
     @TestFactory
-    fun `the cases of the types a name leads to, shared with Cloyt`(): List<DynamicTest> = shared.typesANameLeadsTo.map { name ->
-        dynamicTest(name.case) { assertEquals(name.types, sharedTypes.inAndUnder(declared.namespacesNamedBy(name.name)).map { it.qualifiedName.text }) }
+    fun `the cases of the types a name leads to`(): List<DynamicTest> = cases.typesANameLeadsTo.map { name ->
+        dynamicTest(name.case) { assertEquals(name.types, typesOfTheCases.inAndUnder(declared.namespacesNamedBy(name.name)).map { it.qualifiedName.text }) }
     }
 
     @TestFactory
-    fun `the cases of the names of namespaces, shared with Cloyt`(): List<DynamicTest> = shared.namesOfNamespaces.map { names ->
+    fun `the cases of the names of namespaces`(): List<DynamicTest> = cases.namesOfNamespaces.map { names ->
         dynamicTest(names.case) { assertEquals(emptyList<String>(), names.names.filter { declared.namesANamespace(it) != names.nameANamespace }) }
     }
 
