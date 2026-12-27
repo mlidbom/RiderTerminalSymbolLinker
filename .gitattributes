@@ -1,10 +1,5 @@
 # Shell scripts keep LF line endings on Windows checkouts: the session-start hook breaks under bash with CRLF.
 *.sh text eol=lf
 
-# Symlinks into the .claude-shared catalog. Directory links need the symlink=dir hint so Git for Windows
-# creates them correctly regardless of checkout order.
-# Every shared skill is linked as a folder, named shared-*: the glob covers one added later too.
-.claude/skills/shared-* symlink=dir
-
 # The index of the memory its aigents share: each line stands alone (C:/Dev/Cloyt/dev_docs/raigents.md).
 /.aigents/memory/MEMORY.md merge=union
