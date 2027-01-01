@@ -1,14 +1,14 @@
 namespace RiderTerminalSymbolLinker.DevelopmentTools.Riders;
 
 /// <summary>
-///   Which build of the .NET Analysis&amp;Refactoring MCP the <see cref="SandboxRider"/> runs: its plugin, and the
-///   <see cref="McpToolsBuilds"/> that plugin serves.
+///   Which build of Royder the <see cref="SandboxRider"/> runs: its plugin, and the <see cref="McpToolsBuilds"/> that
+///   plugin serves.
 /// </summary>
 public enum McpBuild
 {
    /// <summary>
-   ///   The build the <see cref="EverydayRider"/> runs: the MCP's own session deploys its working tree's builds there,
-   ///   ahead of the Marketplace, so this is what Magnus runs, and what the MCP releases next.
+   ///   The build the <see cref="EverydayRider"/> runs: Royder's own session deploys its working tree's builds there,
+   ///   ahead of the Marketplace, so this is what Magnus runs, and what Royder releases next.
    /// </summary>
    Everyday,
 
