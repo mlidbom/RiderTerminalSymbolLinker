@@ -9,9 +9,9 @@ namespace RiderTerminalSymbolLinker.DevelopmentTools.Riders;
 
 /// <summary>
 ///   A second Rider, with settings, caches, plugins and logs of its own, that runs this working tree's builds of
-///   <see cref="OurPlugin.All"/>, and the .NET Analysis&amp;Refactoring MCP's server on a port of its own,
-///   <see cref="McpPort"/>, from the <see cref="McpBuild"/> it's given. Claude starts it, verifies the plugins in it and
-///   stops it, without touching the Riders Magnus works in.
+///   <see cref="OurPlugin.All"/>, and Royder's server on a port of its own, <see cref="McpPort"/>, from the
+///   <see cref="McpBuild"/> it's given. Claude starts it, verifies the plugins in it and stops it, without touching the
+///   Riders Magnus works in.
 /// </summary>
 /// <remarks>
 ///   Its folders are under <c>%LOCALAPPDATA%\RiderTerminalSymbolLinkerSandbox</c>, outside the repository, so the IDE
@@ -28,15 +28,15 @@ namespace RiderTerminalSymbolLinker.DevelopmentTools.Riders;
 public sealed class SandboxRider
 {
    /// <summary>
-   ///   The port the .NET Analysis&amp;Refactoring MCP's server listens on in this sandbox, which the plugin calls too.
+   ///   The port Royder's server listens on in this sandbox, which the plugin calls too.
    ///   Everyday Riders use 23751, and that plugin's own sandbox 23841.
    /// </summary>
    public const int McpPort = 23861;
 
    /// <summary>
    ///   The port the symbol linker's development observation channel listens on in this sandbox, and nowhere else. Not
-   ///   <see cref="McpPort"/> + 1: Rider's lightweight backend process loads the MCP plugin too, and its server takes
-   ///   the next free port.
+   ///   <see cref="McpPort"/> + 1: before Royder 0.15.0, Rider's lightweight backend process loaded Royder's plugin too,
+   ///   and its server took the next free port.
    /// </summary>
    public const int SymbolLinkerObservationPort = 23871;
 
@@ -63,7 +63,7 @@ public sealed class SandboxRider
    readonly string _root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RiderTerminalSymbolLinkerSandbox");
 
    /// <summary>
-   ///   The tools builds the sandbox's MCP plugin serves the newest of, before those its plugin ships with: the
+   ///   The tools builds the sandbox's Royder serves the newest of, before those its plugin ships with: the
    ///   <see cref="EverydayRider"/>'s, or none.
    /// </summary>
    readonly McpToolsBuilds _mcpTools;
@@ -99,6 +99,8 @@ public sealed class SandboxRider
 
    string ProcessFile => Path.Combine(_root, "running-process.txt");
    string PluginsFolder => Path.Combine(_root, "plugins");
+
+   /// <summary>Where the sandbox has Royder's plugin, whichever <see cref="McpBuild"/> it is.</summary>
    string McpPluginFolder => Path.Combine(PluginsFolder, GradleSandbox.McpPluginFolderName);
 
    bool HasEveryPlugin => OurPlugin.All.All(it => Directory.Exists(Path.Combine(PluginsFolder, it.Name))) && Directory.Exists(McpPluginFolder);
@@ -116,11 +118,11 @@ public sealed class SandboxRider
 
    /// <summary>
    ///   Builds this working tree's plugins with Gradle and puts them in the sandbox's plugins folder, with the
-   ///   <paramref name="mcp"/> build of the .NET Analysis&amp;Refactoring MCP. A running sandbox reloads the
-   ///   plugins that changed. Returns once their new builds answer.
+   ///   <paramref name="mcp"/> build of Royder. A running sandbox reloads the plugins that changed. Returns once their
+   ///   new builds answer.
    /// </summary>
    /// <remarks>
-   ///   The MCP comes in two parts. Its plugin is held open by a running Rider, which can't reload it, so a running
+   ///   Royder comes in two parts. Its plugin is held open by a running Rider, which can't reload it, so a running
    ///   sandbox is stopped first when the plugin is to change, and started again afterwards. Its
    ///   <see cref="McpToolsBuilds"/> it swaps to at its next call.<br/>
    ///   A running sandbox is restarted too when the fixture solution changed since it copied it, so that it opens a
@@ -148,7 +150,7 @@ public sealed class SandboxRider
 
       if(IsRunning)
       {
-         var mcpTools = mcpToolsChanged ? $"Its MCP swapped to the {mcp} tools build {WaitUntilTheMcpServesItsNewestToolsBuild()}. " : "";
+         var mcpTools = mcpToolsChanged ? $"Its Royder swapped to the {mcp} tools build {WaitUntilTheMcpServesItsNewestToolsBuild()}. " : "";
          if(changed.Count == 0) return mcpTools + "The sandbox has these builds of the plugins already.";
          if(!mirror.AddedOrRemovedAFile && !registrationsChanged)
          {
@@ -162,20 +164,32 @@ public sealed class SandboxRider
          return mcpTools + $"Put the new builds of {string.Join(" and ", changed)} in the sandbox and restarted it: a build adds or removes a file of a plugin's, or changes what its plugin.xml registers, which a reload doesn't take.";
       }
 
+      DeleteTheMcpPluginInTheFolderItHadBefore0160();
       mirror.Mirror(mcpPlugin, McpPluginFolder);
-      if(whyItRestarts is null) return $"Put the builds in the sandbox, with the {mcp} build of the MCP: the sandbox Rider loads them when it starts.";
+      if(whyItRestarts is null) return $"Put the builds in the sandbox, with the {mcp} build of Royder: the sandbox Rider loads them when it starts.";
 
       Start();
-      return $"Put the builds in the sandbox with the {mcp} build of the MCP, and restarted it: {whyItRestarts}.";
+      return $"Put the builds in the sandbox with the {mcp} build of Royder, and restarted it: {whyItRestarts}.";
+   }
+
+   /// <summary>
+   ///   Deletes the build of Royder that these tools put in the sandbox until 2027-01-01, in
+   ///   <see cref="GradleSandbox.McpPluginFolderNameBefore0160"/>. Beside the one in <see cref="McpPluginFolder"/>, the
+   ///   sandbox would have two plugins with the same id.
+   /// </summary>
+   void DeleteTheMcpPluginInTheFolderItHadBefore0160()
+   {
+      var folder = Path.Combine(PluginsFolder, GradleSandbox.McpPluginFolderNameBefore0160);
+      if(Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
    }
 
    /// <summary>Why the running sandbox can't take this install without a restart, or null when it can.</summary>
    string? WhyTheRunningSandboxMustRestart(string mcpPlugin) =>
-      !FolderMirror.HoldTheSame(mcpPlugin, McpPluginFolder) ? "a running Rider can't reload the MCP's plugin"
+      !FolderMirror.HoldTheSame(mcpPlugin, McpPluginFolder) ? "a running Rider can't reload Royder's plugin"
     : File.Exists(FixtureCopiedFromFile) && File.ReadAllText(FixtureCopiedFromFile) != TheFixtureSolutionsFingerprint() ? "the fixture solution changed, and a fresh copy of it opens when the sandbox starts"
     : null;
 
-   /// <summary>Where the <paramref name="build"/> of the .NET Analysis&amp;Refactoring MCP's plugin is.</summary>
+   /// <summary>Where the <paramref name="build"/> of Royder's plugin is.</summary>
    string TheMcpPlugin(McpBuild build)
    {
       var folder = build switch
@@ -184,11 +198,11 @@ public sealed class SandboxRider
          McpBuild.Marketplace => _plugins.McpPlugin,
          _                    => throw new ArgumentOutOfRangeException(nameof(build), build, null)
       };
-      return Directory.Exists(folder) ? folder : throw new InvalidOperationException($"There is no {build} build of the MCP's plugin at {folder}.");
+      return Directory.Exists(folder) ? folder : throw new InvalidOperationException($"There is no {build} build of Royder's plugin at {folder}.");
    }
 
    /// <summary>
-   ///   Waits until the running sandbox's MCP serves the newest of <see cref="_mcpTools"/> built against its host, which
+   ///   Waits until the running sandbox's Royder serves the newest of <see cref="_mcpTools"/> built against its host, which
    ///   it notices within 2 seconds, and returns the build's name.
    /// </summary>
    string WaitUntilTheMcpServesItsNewestToolsBuild()
@@ -479,6 +493,22 @@ public sealed class SandboxRider
       Environment.SetEnvironmentVariable("GIT_CEILING_DIRECTORIES", _root);
       Environment.SetEnvironmentVariable("RIDER_PROPERTIES", Path.Combine(_root, "idea.properties"));
       Environment.SetEnvironmentVariable("RIDER_VM_OPTIONS", JvmOptionsFile);
+      TakeRoydersPortAndTools();
+   }
+
+   /// <summary>
+   ///   Names <see cref="McpPort"/> and the folder of <see cref="_mcpTools"/> in Royder's environment variables, by the
+   ///   names they have since 2027-01-01 and by those they had before, which Royder before 0.16.0 reads, and the symbol
+   ///   linker for the port.
+   /// </summary>
+   /// <remarks>
+   ///   todo: Set only the new ones once <c>build.gradle.kts</c> depends on Royder 0.16.0 or later, and
+   ///   <c>DotNetAnalysisAndRefactoringMcp.URL</c> in the symbol linker reads <c>ROYDER_PORT</c>.
+   /// </remarks>
+   void TakeRoydersPortAndTools()
+   {
+      Environment.SetEnvironmentVariable("ROYDER_PORT", McpPort.ToString());
+      Environment.SetEnvironmentVariable("ROYDER_TOOLS", _mcpTools.Folder);
       Environment.SetEnvironmentVariable("DOTNET_ANALYSIS_AND_REFACTORING_MCP_PORT", McpPort.ToString());
       Environment.SetEnvironmentVariable("DOTNET_ANALYSIS_AND_REFACTORING_MCP_TOOLS", _mcpTools.Folder);
    }

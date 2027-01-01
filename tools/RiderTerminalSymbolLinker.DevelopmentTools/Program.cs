@@ -17,18 +17,18 @@ static class Program
                                                       build, and waits until it has.
                           sandbox install [--mcp marketplace]
                                                       Builds the working tree's plugin and puts it in the sandbox's plugins
-                                                      folder. A running sandbox reloads the plugins. Also installs the
-                                                      .NET Analysis&Refactoring MCP, by default the build the everyday
-                                                      Riders run, its plugin and its deployed tools builds; or the
-                                                      Marketplace's. A running sandbox restarts when the MCP's plugin
-                                                      changes, and swaps to new tools builds at its next call.
+                                                      folder. A running sandbox reloads the plugins. Also installs
+                                                      Royder, by default the build the everyday Riders run, its plugin
+                                                      and its deployed tools builds; or the Marketplace's. A running
+                                                      sandbox restarts when Royder's plugin changes, and swaps to new
+                                                      tools builds at its next call.
                           sandbox stop                Closes the sandbox Rider
                           sandbox place               Puts the sandbox's windows in their place again
                           sandbox status              Whether it runs, where its windows are, what the MCP server answers
 
                           start, install and stop take the machine's sandbox turn, %LOCALAPPDATA%\SandboxRiders\turn.lock,
-                          as the specifications do: they wait while another suite of sandbox Riders runs, such as the
-                          .NET Analysis&Refactoring MCP's.
+                          as the specifications do: they wait while another suite of sandbox Riders runs, such as
+                          Royder's.
 
                         What the symbol linker does in the sandbox, through its development observation channel on port 23871:
 

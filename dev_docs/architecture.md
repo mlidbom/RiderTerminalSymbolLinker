@@ -28,29 +28,31 @@ Both link nothing until their index is ready.
 
 ## Where the symbols come from
 
-**C# symbols come from the .NET Analysis&Refactoring MCP**, the plugin it depends on: Magnus's fork of Joshua Light's
-ReSharper MCP, in `C:\Dev\resharper-mcp`, whose session is extend-mcp. Its server runs inside Rider's ReSharper
-backend, on port 23751 or the port `DOTNET_ANALYSIS_AND_REFACTORING_MCP_PORT` sets, and answers plain JSON-RPC over HTTP
-(`POST /`, method `tools/call`, arguments under `params.arguments`). `DotNetAnalysisAndRefactoringMcp` is the client. Until 0.2.8 it was
-the upstream ReSharper MCP (`com.j-light.resharper-mcp`, port 23741).
+**C# symbols come from Royder**, the plugin it depends on: Magnus's fork of Joshua Light's ReSharper MCP, in
+`C:\Dev\Royder`, whose raigent is royder-head. Until 2027-01-01 it was called the .NET Analysis&Refactoring MCP, and its
+plugin's id still is `dev.magnus.dotnet-analysis-and-refactoring-mcp`. Its server runs inside Rider's ReSharper backend,
+on port 23751 or the port an environment variable sets, and answers plain JSON-RPC over HTTP (`POST /`, method
+`tools/call`, arguments under `params.arguments`). That variable is `ROYDER_PORT` since Royder 0.16.0, which still reads
+the old name, `DOTNET_ANALYSIS_AND_REFACTORING_MCP_PORT`, while the new one isn't set. The plugin and earlier versions of
+Royder read only the old name. `DotNetAnalysisAndRefactoringMcp` is the client. Until 0.2.8 it was the upstream ReSharper
+MCP (`com.j-light.resharper-mcp`, port 23741).
 
 **Not Rider's `GotoSymbolModel2`:** the platform's own symbol search doesn't see C# symbols; it answers empty at once.
 That caused the early intermittent failures. **Nor JetBrains' built-in MCP server:** its `search_symbol` is file-level
 and fuzzy, and its syntax tree tool covers only Java and Kotlin.
 
-**The plugin reads the tools' JSON form alone,** which the argument `"format": "json"` asks for, since 0.2.11 and the
-MCP's 0.15.0: a contract, where the text form is written for people and changes freely. `McpJsonContract.kt` mirrors
-what the plugin reads of it; the MCP's specifications of the form are in its repository, under
-`tests/DotNetAnalysisAndRefactoringMcp.Specifications/JsonForm`, and its CLAUDE.md lists what the plugin relies on, so
-that extend-mcp tells this project before changing it. An older MCP ignores the argument and answers text, which the
+**The plugin reads the tools' JSON form alone,** which the argument `"format": "json"` asks for, since 0.2.11 and
+Royder 0.15.0: a contract, where the text form is written for people and changes freely. `McpJsonContract.kt` mirrors
+what the plugin reads of it; Royder's specifications of the form are in its repository, under
+`tests/Royder.Specifications/JsonForm`. An older Royder ignores the argument and answers text, which the
 plugin takes as no answer, and logs. A solution still loading answers an error.
 
 The tools the plugin uses:
 
 - **Every call names the solution** by the absolute path of the solution file Rider has open, as `solutionName`
-  (`McpSolution`). The MCP matches it by its full path, so the call reaches this very solution in this Rider's backend,
+  (`McpSolution`). Royder matches it by its full path, so the call reaches this very solution in this Rider's backend,
   whatever other solutions share its name or its folder, as two worktrees of one repository do, or Compze's twenty. The
-  plugin calls only once the MCP's `GET /health` lists the path: asked before, seconds after the solution opens, the MCP
+  plugin calls only once Royder's `GET /health` lists the path: asked before, seconds after the solution opens, Royder
   would open it again in a Rider of its own. A project with no solution file, such as Rider's home project, makes no
   calls. Until 2026-11-27 the plugin mapped its project through `list_solutions`, by the solution's folder, which
   picked a wrong one in a folder of several.
@@ -61,9 +63,9 @@ The tools the plugin uses:
 - **`go_to_definition`** resolves a click exactly: every declaration of the name, with its file, line and column. One
   opens, several show the picker. A member with no source of its own, such as a positional record's property, is where
   it's written. A compiled symbol has no file, and the plugin leaves it out. A type declared in parts is at the part in
-  the file named after it, where there is one, since the MCP's change of 2026-11-24. Before that change it was at the
+  the file named after it, where there is one, since Royder's change of 2026-11-24. Before that change it was at the
   part ReSharper lists first, which is the part edited last.
-- **A declaration a source generator wrote** has no file, since the MCP's change of 2026-11-26, but its `generator` and
+- **A declaration a source generator wrote** has no file, since Royder's change of 2026-11-26, but its `generator` and
   `hintName`, with its line and column in the generated file, which Rider holds in memory (`GeneratedFile`). Rider's
   project model lists that file under its generator, and the plugin opens it as Solution Explorer does
   (`navigateToFileViaBackend`): the backend writes it under `%TEMP%\SourceGeneratedDocuments` and opens it at its

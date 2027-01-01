@@ -1,14 +1,13 @@
 namespace RiderTerminalSymbolLinker.DevelopmentTools.Riders;
 
 /// <summary>
-///   A folder of the .NET Analysis&amp;Refactoring MCP's tools builds. A tools build is the part of the MCP that answers
-///   requests; the part Rider loads as the plugin, its host, serves the newest one, and swaps to a newer one at its next
-///   call, without a restart.
+///   A folder of Royder's tools builds. A tools build is the part of Royder that answers requests; the part Rider loads
+///   as the plugin, its host, serves the newest one, and swaps to a newer one at its next call, without a restart.
 /// </summary>
 /// <remarks>
 ///   Each build is a folder named by the time it was deployed, so the newest sorts last. It holds the tools assembly and
-///   <c>host.sha256</c>, the hash of the host it was built against: a host serves only builds built against itself. The
-///   MCP's <c>dev_docs/swappable-tools.md</c> has the design.
+///   <c>host.sha256</c>, the hash of the host it was built against: a host serves only builds built against itself.
+///   Royder's <c>dev_docs/swappable-tools.md</c> has the design.
 /// </remarks>
 public sealed class McpToolsBuilds(string folder)
 {
@@ -21,7 +20,7 @@ public sealed class McpToolsBuilds(string folder)
    ///   Makes this folder hold the same builds as <paramref name="source"/>, and returns whether that changed anything.
    /// </summary>
    /// <remarks>
-   ///   Each build is copied under a name ending in <c>.incomplete</c> and renamed once complete, as the MCP deploys them,
+   ///   Each build is copied under a name ending in <c>.incomplete</c> and renamed once complete, as Royder deploys them,
    ///   so a running host never loads half a build. The host loads a build from its bytes, so no build is ever locked,
    ///   and one can be deleted while it's served.
    /// </remarks>

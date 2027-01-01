@@ -48,7 +48,7 @@ in Rider, use the [installation instructions](#install).
 - **Rider 2026.3+** (the reworked terminal must be the active terminal engine). On Rider 2026.1 and
   2026.2, version 0.2.9 is the last that runs.
 - The **.NET Analysis&Refactoring MCP** plugin —
-  [`mlidbom/dotnet-analysis-and-refactoring-mcp-for-rider`](https://github.com/mlidbom/dotnet-analysis-and-refactoring-mcp-for-rider),
+  [`mlidbom/Royder`](https://github.com/mlidbom/Royder),
   a fork of [`joshua-light/resharper-mcp`](https://github.com/joshua-light/resharper-mcp), listed in Rider
   as `dev.magnus.dotnet-analysis-and-refactoring-mcp` — installed and running. This is what resolves and
   enumerates C# **symbols** (Rider's own `GotoSymbolModel` does not see them reliably), and the plugin

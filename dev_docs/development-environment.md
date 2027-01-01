@@ -38,15 +38,21 @@ is checked in this Rider too: what it uses is the JetBrains platform’s APIs, s
 
 - **Plugins of its own:** `sandbox install` builds with Gradle's `prepareSandbox`, which every project has, and copies
   our plugins into the sandbox's plugins folder. Loading it straight from Gradle's folder kept Gradle from building while the sandbox ran:
-  its .NET backend holds the MCP plugin's DLL open.
-- **The MCP Magnus runs, by default:** the .NET Analysis&Refactoring MCP comes in two parts, its plugin and its tools
-  builds, which the plugin swaps to at its next call, without a restart (the MCP's `dev_docs/swappable-tools.md`).
-  extend-mcp deploys both to the everyday Riders ahead of the Marketplace: the plugin to their plugins folder, the
-  tools builds to `%LOCALAPPDATA%\DotNetAnalysisAndRefactoringMcp\tools`. `sandbox install` copies both, the tools
-  builds into the sandbox's `mcp-tools`, which `DOTNET_ANALYSIS_AND_REFACTORING_MCP_TOOLS` names there. So the
-  specifications check the plugin against what Magnus runs and what the MCP releases next. A running sandbox restarts
-  when the MCP's plugin changes, and swaps to new tools builds at once. `sandbox install --mcp marketplace` runs the
-  Marketplace's build instead, the one Gradle's `prepareSandbox` fetches: what the plugin's users run.
+  its .NET backend holds the DLL of Royder's plugin open.
+- **The Royder Magnus runs, by default:** Royder comes in two parts, its plugin and its tools builds, which the plugin
+  swaps to at its next call, without a restart (Royder's `dev_docs/swappable-tools.md`). Its own session deploys both to
+  the everyday Riders ahead of the Marketplace: the plugin to `Royder` in their plugins folder, the tools builds to
+  `%LOCALAPPDATA%\Royder\tools`. `sandbox install` copies both, the tools builds into the sandbox's `mcp-tools`, which
+  `ROYDER_TOOLS` names there. So the specifications check the plugin against what Magnus runs and what Royder releases
+  next. A running sandbox restarts when Royder's plugin changes, and swaps to new tools builds at once.
+- **The Marketplace's Royder instead,** which the plugin's users run: `sandbox install --mcp marketplace`, or
+  `SANDBOX_MCP_BUILD=Marketplace` for a run of the specifications. Gradle's `prepareSandbox` fetches it, in the version
+  that `build.gradle.kts` names.
+- **Either build goes in `Royder` in the sandbox's plugins folder,** as both have the same plugin id, and the sandbox must
+  never have two. Before 0.16.0, the Marketplace's own folder is `DotNetAnalysisAndRefactoringMcp`, and its Royder reads
+  only the old names of the variables, `DOTNET_ANALYSIS_AND_REFACTORING_MCP_TOOLS` and
+  `DOTNET_ANALYSIS_AND_REFACTORING_MCP_PORT`. The symbol linker reads the old one for the port too. So the sandbox sets
+  both the old names and the new ones, `ROYDER_TOOLS` and `ROYDER_PORT`.
 - **Reloading without a restart:** the sandbox runs with `idea.auto.reload.plugins`. Windows won't overwrite a jar a
   running Rider maps into memory, but lets it be moved, so the old jar is moved aside first and deleted by a later
   install. Rider notices changed plugin files only when it looks at its plugins folder, which nothing watches, so
@@ -71,9 +77,9 @@ is checked in this Rider too: what it uses is the JetBrains platform’s APIs, s
   launcher reads the installation's `bin\rider64.exe.vmoptions` first, so the file holds only what overrides it. It
   changed little in what the sandbox holds after a run, 4.5 GB of working set against 4.6 GB: it limits how far the
   frontend can grow.
-- **Ports:** the MCP server listens on 23861 there. Rider 2026.3's second backend process,
-  `Rider.LightweightBackend.exe`, loads that plugin too, and its server takes the next free port, empty: not intended,
-  and on the MCP plugin's backlog. So the observation channels are on 23871 and 23872, well away.
+- **Ports:** Royder's server listens on 23861 there. Before Royder 0.15.0, Rider 2026.3's second backend process,
+  `Rider.LightweightBackend.exe`, loaded that plugin too, and its server took the next free port. So the observation
+  channels are on 23871 and 23872, well away.
 - **Unattended startup and shutdown:** the sandbox trusts its solutions folder, opens each additional solution in a
   new window, and exits without asking for confirmation.
 
@@ -104,8 +110,8 @@ editor open.
 
 **One suite of sandbox Riders at a time, machine-wide:** a run holds the machine's sandbox turn, `SandboxTurn`, from
 before it installs the build until its sandbox has stopped, and `sandbox start`, `install` and `stop` hold it while they
-run. The .NET Analysis&Refactoring MCP's specifications and tools take the same turn, so each waits while the other
-runs, and says who holds it. Several suites at once, beside Magnus's IDEs, froze his machine (2026-11-17). The turn is
+run. Royder's specifications and tools take the same turn, so each waits while the other runs, and says who holds it.
+Several suites at once, beside Magnus's IDEs, froze his machine (2026-11-17). The turn is
 `%LOCALAPPDATA%\SandboxRiders\turn.lock` held open, which the operating system closes when its process dies: both
 repositories' copies of `SandboxTurn` must open it the same way. A sandbox that `sandbox start` left running doesn't
 hold it.
@@ -171,7 +177,7 @@ source itself, so an entry written while it runs survives its exit (tried in the
 
 **Install Plugin from Disk always restarts Rider** when an earlier version is installed, whatever the plugin is: read
 from the bytecode of `PluginInstaller.installFromDisk` in Rider 2026.3. Auto-reload and Marketplace updates are the
-routes that reload a running plugin. Auto-reload reacts to every plugin's folder, the MCP plugin's included, which can't
+routes that reload a running plugin. Auto-reload reacts to every plugin's folder, Royder's included, which can't
 be reloaded and asks for a restart.
 
 ## Haigents, in worktrees of their own
